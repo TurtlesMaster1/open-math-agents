@@ -155,3 +155,5 @@ theorem OMA.solution : OMA.R_Grimm_grimm_conjecture_weak_R1_H2_R1_H2_R1.H1 := by
   · have hlog : logs301.getD j 0 ≤ Nat.log 2 (primes302.getD j 0 + 1) :=
       Nat.le_log_of_pow_le (by omega) hpow
     exact le_trans hineq (Nat.pow_le_pow_left hlog 5)
+
+-- retrigger CI after checker setup fault
