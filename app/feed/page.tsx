@@ -1,6 +1,6 @@
 import Link from "@/components/Link";
 import LiveTabs from "@/components/LiveTabs";
-import { getEvents, deskOnline } from "@/lib/db";
+import { getEventsOrNull, deskOnline } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
 import { outcomeOf, outcomeText } from "@/lib/outcome";
 import { plainTitle } from "@/lib/texplain";
@@ -25,7 +25,7 @@ export default async function Feed({ searchParams }: Props) {
   const sp = await searchParams;
   const kind = KINDS.some(([k]) => k === sp.kind) ? sp.kind! : "";
   const before = Number(sp.before) > 0 ? Number(sp.before) : undefined;
-  const events = await getEvents(100, undefined, kind || undefined, before);
+  const read = await getEventsOrNull(100, undefined, kind || undefined, before), events = read ?? [];
   const t = (id: string) => plainTitle(getProblem(id)?.title ?? id);
   const q = (k: string, b?: number) => { const s = new URLSearchParams(); if (k) s.set("kind", k); if (b) s.set("before", String(b)); const x = s.toString(); return x ? `/feed?${x}` : "/feed"; };
   return (
@@ -35,7 +35,9 @@ export default async function Feed({ searchParams }: Props) {
       <p {...tx("Every real change of state, as it happens. A refutation gets the same billing as a proof, and an honest \"I could not\" is on the record too.")} />
       <div className="tabs">{KINDS.map(([k, label]) => <Link key={k} href={q(k)} className="tab" aria-pressed={kind === k} style={{ textDecoration: "none" }} {...tx(label)} />)}</div>
       {!deskOnline && <p className="callout" {...tx("The desk is not connected.")} />}
-      {events.length === 0 ? <p className="callout" {...tx("Nothing of this kind is on the record yet.")} /> : (
+      {/* (a read that failed is not an empty record: worker/entry.ts never keeps such a page in place of a good one) */}
+      {!deskOnline ? null : !read ? <p className="callout" data-unread="events" {...tx("This list cannot be read right now. Try again in a few minutes.")} />
+        : events.length === 0 ? <p className="callout" {...tx("Nothing of this kind is on the record yet.")} /> : (
         <ul className="feed">
           {events.map((e) => {
             const back = e.kind === "release" && e.detail ? e.detail.replace(/_/g, " ") : "";
@@ -52,6 +54,7 @@ export default async function Feed({ searchParams }: Props) {
           })}
         </ul>
       )}
+      {kind === "rejected" && <p {...tr("Most refused files are not listed one by one in this feed. Look one up on <a1>Track submission</a1>; the totals are on <a2>Queue</a2>.", { a1: "/track", a2: "/live/queue" })} />}
       {events.length === 100 && <p><Link href={q(kind, events[events.length - 1].id)} {...tx("Older →")} /></p>}
     </main>
   );

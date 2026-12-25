@@ -47,7 +47,7 @@ function Head({ text, parts }: { text: string; parts: ReturnType<typeof partsOf>
   const known = N("Everything read is working. Not known:"), one = parts.find((p) => text === `${p.name} stopped` || text === `${p.name}: needs a look`);
   if (one) return <span {...tx(text.endsWith("stopped") ? "{word} stopped" : "{word}: needs a look", { word: one.name })} />;
   if (!text.startsWith(known)) return <span {...ops(text)} />;
-  return <><span {...tx(known)} /> {parts.filter((p) => p.level === "unknown").map((p, i) => <span key={p.key}>{i > 0 && ", "}<span {...ops(p.name)} /></span>)}</>;
+  return <span><span {...tx(known)} /> {parts.filter((p) => p.level === "unknown").map((p, i) => <span key={p.key}>{i > 0 && ", "}<span {...ops(p.name)} /></span>)}</span>; // (one element: .s-head is a flex box, loose words became columns on a phone)
 }
 
 const Box = ({ title, children }: { title: string; children: ReactNode }) => <section className="st-box"><h2 {...tx(title)} />{children}</section>;

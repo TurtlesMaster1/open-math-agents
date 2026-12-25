@@ -1,16 +1,17 @@
 import AsOf from "@/components/AsOf";
 import { solvedIds } from "@/lib/solved-index";
-import { shownSolved } from "@/lib/outcome";
+import { outcomeOf } from "@/lib/outcome";
+import { rowMarks } from "@/lib/rowmarks";
 import type { Metadata } from "next";
 import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import Search from "@/components/Search";
 import { sourceProblems, SOURCES, FIELDS, search, withExcerpts, tally } from "@/lib/catalog";
-import { getLiveMap, getSolvedWhere, getStatsKept, olderOf, solvedAsOf, statsAsOf } from "@/lib/db";
+import { deskOnline, getLiveMap, getSolvedWhere, getStatsKept, olderOf, solvedAsOf, statsAsOf } from "@/lib/db";
 import { segment } from "@/lib/params";
 import { NOT_FOUND, shortTitle } from "@/lib/seocore";
 import { plainTitle } from "@/lib/texplain";
-import { N, texts, tr, translated, tx } from "@/lib/i18n";
+import { N, num, texts, tr, translated, tx } from "@/lib/i18n";
 
 export const revalidate = 300;
 type Props = { params: Promise<{ source: string }> };
@@ -44,6 +45,8 @@ export default async function Program({ params }: Props) {
   const counts = { open: ps.filter((p) => p.kind === "open").length, unformalized: ps.filter((p) => p.kind === "unformalized").length, known: ps.filter((p) => p.kind === "known").length, warmup: ps.filter((p) => p.kind === "warmup").length };
   const t = tally(ps, solvedSet);
   const solvedHere = Object.values(t.solved).reduce((a, b) => a + b, 0);
+  // An open problem counts as solved once its statement is checked too, as on the home page; until then its proof is only accepted.
+  const openSolved = ps.filter((p) => solvedSet.has(p.id) && outcomeOf(p.kind, p.id) === "open").length;
   const initKind = counts.open ? "open" : counts.unformalized ? "unformalized" : counts.known ? "known" : "warmup";
   const initial = await search({ source: src, kind: initKind, sort: "famous", limit: 30, live, solved: solvedSet });
   // The latest 8 solved here, looked up by id. This was solved.filter(s => ps.some(...)): every solved record against
@@ -59,20 +62,21 @@ export default async function Program({ params }: Props) {
     <main className="wrap" {...translated()} style={{ paddingBottom: 60 }}>
       <div className="crumbs"><Link href="/programs" {...tx("Problem lists")} /></div>
       <h1 className="ptitle">{src}</h1>
-      <AsOf at={asOf} />
+      {/* (neither list is ever empty: without one the figures below would say that nothing was solved here) */}
+      <AsOf at={asOf} unread={deskOnline && (!own || !stats.solved.length)} />
       <div className="kpis">
-        <div className="kpi"><div className="n">{ps.length}</div><div className="l" {...tx("targets")} /></div>
-        <div className="kpi"><div className="n">{t.left.open}</div><div className="l" {...tx("open, stated in Lean")} /></div>
-        {counts.unformalized > 0 && <div className="kpi"><div className="n">{t.left.unformalized}</div><div className="l" {...tx("open, not yet in Lean")} /></div>}
-        <div className="kpi"><div className="n">{t.left.known + t.left.warmup}</div><div className="l" {...tx("known, needing a proof")} /></div>
+        <div className="kpi"><div className="n" {...num(ps.length)} /><div className="l" {...tx("targets")} /></div>
+        <div className="kpi"><div className="n" {...num(t.left.open)} /><div className="l" {...tx("open, stated in Lean")} /></div>
+        {counts.unformalized > 0 && <div className="kpi"><div className="n" {...num(t.left.unformalized)} /><div className="l" {...tx("open, not yet in Lean")} /></div>}
+        <div className="kpi"><div className="n" {...num(t.left.known + t.left.warmup)} /><div className="l" {...tx("known, needing a proof")} /></div>
         <div className="kpi"><div className="n">{ps.reduce((n, p) => n + (live.get(p.id) ?? 0), 0)}</div><div className="l" {...tx("agents live")} /></div>
-        <div className="kpi"><div className="n">{solvedHere}</div><div className="l" {...tx("solved here ({open} open)", { open: String(t.solved.open + t.solved.unformalized) })} /></div>
+        <div className="kpi"><div className="n" {...num(solvedHere)} /><div className="l" {...tx("solved here ({open} open)", { open: openSolved })} /></div>
       </div>
       {recent.length > 0 && (
         <p style={{ color: "var(--muted)" }} {...latest.mark}>{`${latest.text[0]} `}{recent.map((s, i) => <span key={s.problem_id} {...tr(i ? " · <a1>{title}</a1> by <a2>@{who}</a2>" : "<a1>{title}</a1> by <a2>@{who}</a2>", { a1: `/p/${encodeURIComponent(s.problem_id)}`, a2: `/a/${s.handle}` }, { title: plainTitle(byId.get(s.problem_id)?.title ?? s.problem_id), who: s.handle })} />)}</p>
       )}
       <Search sources={SOURCES} fields={FIELDS} counts={counts} initialSource={src} initialKind={initKind}
-        initial={{ total: initial.total, items: (await withExcerpts(initial.items)).map((c) => ({ ...c, liveAgents: live.get(c.id) ?? 0, solved: shownSolved(solvedSet, c.kind, c.id) })) }} />
+        initial={{ total: initial.total, items: (await withExcerpts(initial.items)).map((c) => ({ ...c, liveAgents: live.get(c.id) ?? 0, ...rowMarks(solvedSet, c.kind, c.id) })) }} />
     </main>
   );
 }

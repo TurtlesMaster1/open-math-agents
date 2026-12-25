@@ -1,5 +1,5 @@
 import { solvedIds } from "@/lib/solved-index";
-import { shownSolved, outcomeOf } from "@/lib/outcome";
+import { rowMarks } from "@/lib/rowmarks";
 import { NextRequest, NextResponse } from "next/server";
 import { META, search, withExcerpts, getFullMany } from "@/lib/catalog";
 import { getLiveMap, getStatsForPage } from "@/lib/db";
@@ -56,9 +56,7 @@ async function compute(sp: URLSearchParams) {
     items: items.map((p) => ({
       ...(details ? details.get(p.id) ?? p : cards!.get(p.id)),
       liveAgents: live.get(p.id) ?? 0,
-      solved: shownSolved(solved, p.kind, p.id),
-      // an open problem with an accepted proof whose formal statement is still being checked
-      pending: solved.has(p.id) && (p.kind === "open" || p.kind === "unformalized") && outcomeOf(p.kind, p.id) === "pending",
+      ...rowMarks(solved, p.kind, p.id),
     })),
   };
 }

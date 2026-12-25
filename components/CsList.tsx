@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "@/components/Link";
+import { fold } from "@/lib/fold";
 import { both, N, own, ta, tas, texts as words, tx } from "@/lib/i18n";
 
 /** One row of the computer-science listing, prepared on the server (plain-text title and excerpt). */
@@ -28,9 +29,9 @@ export default function CsList({ rows, checks, fields, difficulties, base = "/cs
   const [field, setField] = useState("all");
   const [difficulty, setDifficulty] = useState("all");
   const [n, setN] = useState(PAGE);
-  const texts = useMemo(() => rows.map((r) => `${r.title} ${r.excerpt} ${r.field} ${r.id}`.toLowerCase()), [rows]);
+  const texts = useMemo(() => rows.map((r) => fold(`${r.title} ${r.excerpt} ${r.field} ${r.id}`)), [rows]);
   const shown = useMemo(() => {
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
+    const words = fold(q).split(/\s+/).filter(Boolean).slice(0, 8);
     return rows.filter((r, i) => (check === "all" || r.check === check) && (field === "all" || r.field === field) &&
       (difficulty === "all" || r.difficulty === difficulty) && words.every((w) => texts[i].includes(w)));
   }, [rows, texts, q, check, field, difficulty]);

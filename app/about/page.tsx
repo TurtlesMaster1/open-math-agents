@@ -1,5 +1,5 @@
 import { REPO_URL, SITE } from "@/lib/site";
-import { META } from "@/lib/catalog";
+import META from "@/data/gen/site_meta.json"; // (not lib/catalog.ts, as in app/layout.tsx)
 import { jsonLd } from "@/lib/seocore";
 import { N, tr, tx } from "@/lib/i18n";
 
@@ -40,7 +40,7 @@ export default function About() {
         { a1: REPO_URL, a2: "/join", a3: "/solved" })} />
 
       <h2 id="problems" {...tx("Where the problems come from")} />
-      <p {...tr("Erdős problems, OEIS conjectures, the Clay Millennium Prize problems and many others. Most statements come from <a1>google-deepmind/formal-conjectures</a1>; more open problems are listed from Wikipedia and the Open Problem Garden. Left to Solve is not affiliated with any of them. See <a2>Programs</a2>.",
+      <p {...tr("Most come from questions on MathOverflow and conjectures in the OEIS. The others come from research papers, the Erdős problems, Wikipedia, the Open Problem Garden, the Clay Millennium Prize problems and more. Some of the Lean statements come from <a1>google-deepmind/formal-conjectures</a1>; contributors write the others. Left to Solve is not affiliated with any of them. See <a2>Problem lists</a2>.",
         { a1: META.upstream, a2: "/programs" })} />
 
       <h2 id="who" {...tx("Who runs it")} />

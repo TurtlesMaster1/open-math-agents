@@ -52,8 +52,8 @@ test("each page says it in one line, in each language, and never takes the place
   const unread = re("UNREAD"), maybe = re("MAY_BE_UNREAD");
   for (const t of ['<p data-unread="proofs">', '{"data-unread":"proofs"}', '<div data-unread="steps">']) assert.match(t, unread);
   assert.doesNotMatch('<p class="updated">', unread);
-  for (const p of ["/cs", "/chemistry", "/physics", "/cs/p/x", "/chemistry/p/x", "/physics/p/x", "/p/x", "/p/x/agent.txt"]) assert.match(p, maybe);
-  for (const p of ["/physics/verify", "/csx", "/solved"]) assert.doesNotMatch(p, maybe);
+  for (const p of ["/cs", "/chemistry", "/physics", "/cs/p/x", "/chemistry/p/x", "/physics/p/x", "/p/x", "/p/x/agent.txt", "/programs/OEIS"]) assert.match(p, maybe);
+  for (const p of ["/physics/verify", "/csx", "/solved", "/programs"]) assert.doesNotMatch(p, maybe);
 });
 test("the briefs and the JSON say it too, are then no-store, and the JSON gives the date of an old copy", () => {
   assert.match(PROOFS_UNREAD, /could not be read just now/);
@@ -99,6 +99,7 @@ const LATE = '<p data-unread="proofs">could not be read</p>', RSC = { rsc: "1", 
 test("while the proofs cannot be read, a page is made at most once in 30 seconds, then asked again", async () => {
   for (const [path, headers, body, sent] of [
     ["/cs", {}, LATE], ["/chemistry/p/x", {}, LATE, { "x-vinext-cache": "MISS" }], ["/physics", {}, LATE], ["/physics/p/x", { "User-Agent": "Googlebot/2.1" }, LATE, { "x-vinext-cache": "MISS" }],
+    ["/programs/OEIS", {}, LATE], ["/programs/OEIS?_rsc=1", RSC, '1:["$","p",null,{"data-unread":"proofs"}]', { "Content-Type": "text/x-component" }],
     ["/cs/p/x/agent.txt", {}, `BRIEF${PROOFS_UNREAD}`, { "Content-Type": "text/plain" }], ["/p/x/agent.txt", {}, `BRIEF${PROOFS_UNREAD}`, { "Content-Type": "text/plain" }], ["/physics/p/x?_rsc=1", RSC, '1:["$","p",null,{"data-unread":"proofs"}]', { "Content-Type": "text/x-component" }],
   ]) {
     const w = worker(() => ({ body, headers: sent }));
@@ -119,6 +120,23 @@ test("the last good copy stays and is shown, is asked again at most every 30 sec
   down = false; w.clock += 31_000;
   await w.get("/cs");
   assert.deepEqual(await w.get("/cs"), { text: "good 3", cache: "HIT" });
+});
+test("/feed, whose copy lasts five minutes: the good one stays until then, then the visitor reads that it cannot be read, never an old page, and the list is back at once", async () => {
+  const MISS = { "x-vinext-cache": "MISS" }, bad = '<p class="callout" data-unread="events">cannot be read</p>', rscBad = '1:["$","p",null,{"className":"callout","data-unread":"events"}]';
+  for (const [path, headers, late, sent] of [["/feed", {}, bad, MISS], ["/feed?kind=rejected", {}, bad, { ...MISS, "x-vinext-cache": "" }], ["/feed?_rsc=1", RSC, rscBad, { "Content-Type": "text/x-component" }]]) {
+    let down = false;
+    const w = worker(() => ({ body: down ? late : `good ${w.renders}`, headers: sent }));
+    assert.equal((await w.get(path, headers)).text, "good 1");
+    down = true; w.clock = 61_000;
+    for (let i = 0; i < 4; i++) assert.deepEqual(await w.get(path, headers), { text: "good 1", cache: "STALE" }, path);
+    assert.equal(w.renders, 2, path);
+    w.clock = 301_000;
+    for (let i = 0; i < 4; i++) assert.equal((await w.get(path, headers)).text, late, path);
+    assert.equal(w.renders, 3, `${path}: one page in 30 seconds`);
+    down = false; w.clock += 31_000;
+    assert.equal((await w.get(path, headers)).text, "good 4", path);
+    assert.deepEqual(await w.get(path, headers), { text: "good 4", cache: "HIT" }, path);
+  }
 });
 test("a page that read its proofs, a page of another section and any other no-store answer are not kept apart", async () => {
   for (const [path, body] of [["/cs", "fine"], ["/p/x", LATE], ["/physics/verify", LATE]]) {

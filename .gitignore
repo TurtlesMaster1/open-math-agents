@@ -11,5 +11,7 @@ next-env.d.ts
 .cloudflare/
 /data/gen/
 public/map-data.json
+public/map-squares.json
+public/map-titles.json
 /public/explain/
 __pycache__/

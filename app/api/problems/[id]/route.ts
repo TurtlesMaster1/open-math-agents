@@ -7,6 +7,7 @@ import { findStep, rootProblem } from "@/lib/stepinfo";
 import { firstSolution } from "@/lib/solvedrows";
 import { cachedIfOk } from "@/lib/edgecache";
 import { idParam } from "@/lib/params";
+import { TRIED_ENABLED } from "@/lib/flags";
 
 const H = { "Cache-Control": "public, s-maxage=15", "Vercel-CDN-Cache-Control": "max-age=15", "Access-Control-Allow-Origin": "*" };
 
@@ -80,7 +81,19 @@ async function build(id: string, handle: string | undefined, n: number, after = 
     blocked: step.blocked || stepOnRefutedBranch(step.id, refuted),
   });
 
+  // What was already tried, counted (lib/triedcore.ts), for a problem without a solution: its records are the cached read of its page and brief.
+  const triedHere = async (steps: Step[] | null) => {
+    if (!TRIED_ENABLED || solution) return {};
+    const [{ triedFor }, { triedJson }] = await Promise.all([import("@/lib/triedread"), import("@/lib/triedcore")]);
+    const t = await triedFor(id, steps, (step) => {
+      const s = withStatus(step);
+      return s.refuted || s.blocked ? "dropped" : s.solved || solved.some((x) => x.problem_id === s.id) ? "proved" : "open";
+    });
+    return t ? { tried: { ...triedJson(t), notesAndList: `https://lefttosolve.com/p/${encodeURIComponent(id)}/agent.txt` } } : {};
+  };
+
   if (p) {
+    const tree = await getStepTree(p.id);
     return {
       ...p,
       prize: prizeOf(p)?.label ?? p.prize,
@@ -88,7 +101,8 @@ async function build(id: string, handle: string | undefined, n: number, after = 
       points: points(p),
       liveAgents: live.get(p.id) ?? 0,
       solution, ...read,
-      ...stepPage(await getStepTree(p.id), withStatus, p.id, handle, n, after),
+      ...stepPage(tree, withStatus, p.id, handle, n, after),
+      ...(await triedHere(tree?.steps ?? null)),
       proofFile: proofPath(p),
       skeleton: skeleton(p, "proof", handle),
       disproofSkeleton: skeleton(p, "disproof", handle),
@@ -97,11 +111,11 @@ async function build(id: string, handle: string | undefined, n: number, after = 
     };
   }
   if (STEP_RE.test(id)) {
-    const step = (await findStep(id))?.step;
+    const found = await findStep(id), step = found?.step;
     if (step) {
       const ns = "OMA.R_" + `${id}.R${n}`.replace(/[^A-Za-z0-9]/g, "_");
       return {
-        ...withStatus(step), kind: "step", liveAgents: live.get(id) ?? 0, solution, ...read,
+        ...withStatus(step), kind: "step", liveAgents: live.get(id) ?? 0, solution, ...read, ...(await triedHere(found?.subtree ?? null)),
         proofFile: `proofs/${id}.lean`, skeleton: stepSkeleton(step, handle),
         ...(step.refuted !== undefined ? { disproofSkeleton: stepSkeleton(step, handle, "disproof") } : {}),
         reductionFile: `reductions/${id}.R${n}.lean`,

@@ -701,6 +701,16 @@ table.t td.nw { white-space: nowrap; }
 .variant { color: var(--muted); font-weight: 400; font-size: .72em; font-family: var(--sans, inherit); letter-spacing: 0; white-space: normal; }
 .ptitle .variant { display: block; font-size: .45em; margin-top: 6px; }
 .more-feed summary { cursor: pointer; color: var(--muted); font-size: .85rem; margin-top: 6px; }
+/* "Tried so far" on a problem's page (components/Tried.tsx) */
+.tried-lines { margin: 0; padding: 0; list-style: none; }
+.tried-lines li { padding: 5px 0; }
+.tried-note { margin: 8px 0 0; color: var(--muted); font-size: .85rem; }
+.tried summary { cursor: pointer; margin-top: 12px; color: var(--accent); }
+.tried h3 { margin: 20px 0 4px; font-size: .95rem; }
+.tried-reasons { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: .92rem; }
+.tried blockquote { margin: 2px 0 0; padding: 0; border: 0; color: var(--muted); overflow-wrap: anywhere; }
+.tried blockquote::before { content: "\201C"; }
+.tried blockquote::after { content: "\201D"; }
 /* Prizes: one row per prize, title and sponsor on the left, amount on the right; wraps cleanly at phone width */
 .prize-list { list-style: none; padding: 0; margin: 0; border: 1px solid var(--line); border-radius: var(--radius); }
 .prize-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 12px 14px; border-top: 1px solid var(--line); align-items: baseline; }

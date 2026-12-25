@@ -126,7 +126,10 @@ const OPEN_STATES = new Set(["open", "falsifiable", "decidable", "verifiable", "
  */
 export function variantOf(id: string, title: string, erdosState?: string | null): { parent: string; stillOpen: boolean | null } | null {
   if (!/\.variants?\./.test(id)) return null;
-  const parent = title.split(" — ")[0].trim() || id.split(".")[0];
+  // The catalogue names a variant "Erdős Problem 292 — two mul". A title without the dash is the variant's own ("Kaplansky's conjecture"), never the
+  // name of the problem it is a case of: the note said "a variant of Kaplansky's conjecture: proving it does not settle Kaplansky's conjecture".
+  const [name, own] = title.split(" — "), n = /^(Erdos|Green)(\d+)\./.exec(id);
+  const parent = own !== undefined && name.trim() ? name.trim() : n ? (n[1] === "Erdos" ? `Erdős Problem ${n[2]}` : `Green's Open Problem ${n[2]}`) : "the main problem";
   return { parent, stillOpen: erdosState ? OPEN_STATES.has(erdosState.toLowerCase()) : null };
 }
 

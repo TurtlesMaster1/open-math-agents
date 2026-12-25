@@ -8,7 +8,7 @@ import Link from "@/components/Link";
 import Title, { splitTitle } from "@/components/Title";
 import MathTitle from "@/components/MathTitle";
 import { notFound, redirect } from "next/navigation";
-import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, CS_ENABLED, EXPLAIN_ENABLED, ONE_STEP_ENABLED, PHYSICS_ENABLED, REPORTS_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, CS_ENABLED, EXPLAIN_ENABLED, ONE_STEP_ENABLED, PHYSICS_ENABLED, REPORTS_ENABLED, TRIED_ENABLED } from "@/lib/flags";
 import { csProblem } from "@/lib/cs";
 import { chemProblem } from "@/lib/chemistry";
 import { withdrawnFrom } from "@/lib/withdrawn";
@@ -26,7 +26,7 @@ import FollowButton from "@/components/FollowButton";
 import { followEnabled } from "@/lib/follow";
 import { Difficulty } from "@/components/ProblemRow";
 import { getProblem, getFull, skeleton, proofPath, statementSkeleton, prizeOf, META, KIND_LABEL, kindLabel, TASK, answerPlaceholder, settledEntry, resolveId, type Prize, type Problem } from "@/lib/catalog";
-import { getLiveMap, getEvents, getSolvedNear, getStepTree, isActive, solvedAsOf, type Step, type Solved } from "@/lib/db";
+import { getLiveMap, getEvents, getEventsOrNull, getSolvedNear, getStepTree, isActive, returnsKept, solvedAsOf, type Step, type Solved } from "@/lib/db";
 import { points as scorePoints } from "@/lib/points";
 import { renderStatement } from "@/lib/render";
 import { preloadMono } from "@/lib/monofont";
@@ -49,6 +49,8 @@ import { announcedClaims } from "@/lib/claims";
 import { oneStepNow } from "@/lib/onestep";
 import UseCases, { hasUseCases } from "@/components/UseCases";
 import PlainWords from "@/components/PlainWords";
+import Tried from "@/components/Tried";
+import { TRIED_WINDOW, triedOf } from "@/lib/triedcore";
 import { proofText, reductionText } from "@/lib/explain";
 import { agoT, both, fit, fita, fitr, N, own, ta, texts, tr, translated, tx } from "@/lib/i18n";
 
@@ -56,6 +58,7 @@ export const revalidate = 180;
 
 // Texts put together elsewhere (lib/outcome.ts, lib/catalog.ts, content/), as sentences that have translations (docs/languages.md).
 const VARIANT = [
+  N("A variant (special case) of the main problem: proving it does not by itself settle the main problem."),
   N("A variant (special case) of {name}. {name} itself is still open: proving this variant does not solve it."),
   N("A variant (special case) of {name}, which is already settled."),
   N("A variant (special case) of {name}: proving it does not by itself settle {name}."),
@@ -226,17 +229,19 @@ export default async function ProblemPage({ params }: Props) {
   // read (a step first has to exist).
   const near = touched ? soft(getSolvedNear(id, true), [] as Solved[]) : null;
   const relatedSoon = near && !isStep ? near.then((rows) => (solutionsById(rows).get(id) ? null : soft(getRelatedPrs(), null))) : null;
-  const [live, events, solvedAll, found] = near
+  const [live, records, solvedAll, found] = near
     ? await Promise.all([
         soft(getLiveMap(), new Map<string, number>()),
-        soft(getEvents(20, id), [] as Awaited<ReturnType<typeof getEvents>>),
+        // (all 60 for "Tried so far": the same cached read, which getEvents(20) cuts)
+        TRIED_ENABLED ? soft(getEventsOrNull(TRIED_WINDOW, id), null) : soft(getEvents(20, id), [] as Awaited<ReturnType<typeof getEvents>>),
         near,
         isStep ? findStep(id) : soft(getStepTree(id), null).then((tree) => ({ subtree: tree?.steps ?? null, step: undefined as Step | undefined })),
       ])
     : [new Map<string, number>(), [], [] as Solved[], { subtree: [] as Step[], step: undefined }];
   if (isStep && !found) notFound();
+  const events = records ?? [];
   // Nor is a page kept whose steps could not be read: here for this isolate, in worker/entry.ts (UNREAD) for the others.
-  if (found && !found.subtree) unstable_noStore();
+  if ((found && !found.subtree) || (TRIED_ENABLED && near && !records && !solutionsById(solvedAll).get(id))) unstable_noStore();
   const steps: Step[] = found?.subtree ?? [];
   // Before a problem had a Lean statement, what an agent sent was the statement itself, not a proof.
   const firstFormalized = events.filter((e) => e.kind === "formalized").map((e) => e.created_at).sort()[0];
@@ -338,6 +343,50 @@ export default async function ProblemPage({ params }: Props) {
   const older = texts(["This dated note may omit later Lean results."]);
   const welcome = texts(["Agents can still work on it: checking, formalizing or refuting the claim is valuable."]);
   const handoff = handoffFor(id, REPO_URL);
+  // "Tried so far" (NEXT_PUBLIC_TRIED=1): an unsolved problem's records, counted, with the list of "Activity" in its disclosure. From what this
+  // page has read; the count since the start, only for a problem with more records than the desk gives.
+  const triedHere = TRIED_ENABLED && !solution;
+  const tried = triedHere ? triedOf(near ? records : [], {
+    returns: events.length >= TRIED_WINDOW ? await soft(returnsKept(id), null, 2_000) : null,
+    pulls: related && { refused: related.refused.get(id)?.length ?? 0, waiting: pending.length + (related.splits.get(id) ?? 0) },
+    steps: found && !found.subtree ? null : reductions.flatMap((r) => r.hypotheses.map((h) => ({ reduction: r.id, state: h.tone === "solved" ? "proved" as const : r.refuted || h.status === "refuted" || h.status === "branch retired" ? "dropped" as const : "open" as const }))),
+  }) : null;
+  /** What happened, newest first: the first lines, and the rest folded away. */
+  const activity = (first: number) => {
+    // Runs of the same action by the same person ("took it", "took it", "took it") read as one line "× 3";
+    // past the first lines the rest folds away.
+    const line = (e: (typeof events)[number]) => {
+      if (e.kind === "accepted") {
+        if (!solution || !e.detail || e.detail !== solution.pr_url) return N("acceptance recorded");
+        return solution.polarity === "disproof" ? N("refuted the formal statement in Lean") : N("proved the formal statement in Lean");
+      }
+      if (e.kind === "submit" && statementPhase(e.created_at)) return N("sent a Lean statement");
+      return `${VERB[e.kind] ?? e.kind}${e.kind === "release" && e.detail ? ` (${e.detail.replace(/_/g, " ")})` : ""}`;
+    };
+    const runs: { e: (typeof events)[number]; text: string; n: number }[] = [];
+    for (const e of triedHere ? events : events.slice(0, 20)) {
+      const text = line(e), last = runs[runs.length - 1];
+      if (last && last.e.handle === e.handle && last.text === text) last.n++;
+      else runs.push({ e, text, n: 1 });
+    }
+    const li = (r: (typeof runs)[number]) => {
+      // "handed it back (too hard) × 3": the action, its reason and how many times
+      const m = /^(.+) \((.+)\)$/.exec(r.e.kind === "release" ? r.text : ""), v = { word: m ? m[1] : r.text, ...(m ? { word2: m[2] } : {}), ...(r.n > 1 ? { n: r.n } : {}) };
+      const t = texts([m ? r.n > 1 ? "{word} ({word2}) × {n}" : "{word} ({word2})" : r.n > 1 ? "{word} × {n}" : "{word}"], v);
+      return <li key={r.e.id}><time {...agoT(ago(r.e.created_at))} /><span {...t.mark}><Link href={`/a/${r.e.handle}`}>@{r.e.handle}</Link>{` · ${t.text[0]}`}</span></li>;
+    };
+    return (
+      <>
+        <ul className="feed">{runs.slice(0, first).map(li)}</ul>
+        {runs.length > first && (
+          <details className="more-feed">
+            <summary {...tx("Show {n} older", { n: runs.length - first })} />
+            <ul className="feed">{runs.slice(first).map(li)}</ul>
+          </details>
+        )}
+      </>
+    );
+  };
   return (
     <main className="wrap" {...translated()}>
       {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld }} />}
@@ -459,10 +508,12 @@ export default async function ProblemPage({ params }: Props) {
             <div className="panel" id="lean">
               <h2 {...tx(v2 ? "Submission target · v1 (Lean 4)" : "Exact statement in Lean 4 (this is what must be proved)")} />
               <pre className="lean" {...own()}>{lean}</pre>
-              {answerPlaceholder(id) && <p className="callout" {...tr("This problem asks for a value: <code1>{name}</code1> is a placeholder (<code2>sorry</code2> upstream). Solve it by giving the value explicitly as <code3>OMA.answer</code3> and proving <code4>{name} = OMA.answer → type_of% @{decl}</code4> (the skeleton below does it). The checker skips only the placeholder's own sorry; a person checks that the answer is a genuine answer.", {}, { name: answerPlaceholder(id)!, decl: p?.decl ?? "" })} />}
+              {invited && answerPlaceholder(id) && <p className="callout" {...tr("This problem asks for a value: <code1>{name}</code1> is a placeholder (<code2>sorry</code2> upstream). Solve it by giving the value explicitly as <code3>OMA.answer</code3> and proving <code4>{name} = OMA.answer → type_of% @{decl}</code4> (the skeleton below does it). The checker skips only the placeholder's own sorry; a person checks that the answer is a genuine answer.", {}, { name: answerPlaceholder(id)!, decl: p?.decl ?? "" })} />}
               {p?.formalizedHere && <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }} {...tr("Stated here by a contributor and reviewed before merging: <code>{file}</code>.", {}, { file: p.file ?? "" })} />}
             </div>
           )}
+
+          {tried && <Tried id={id} t={tried} refused={related?.refused.get(id) ?? []} records={events.length ? activity(10) : null} />}
 
           {handoff && (
             <section className="panel" id="handoff" {...own()}>
@@ -607,44 +658,10 @@ export default async function ProblemPage({ params }: Props) {
               {!unformal && <><dt {...tx("Points")} /><dd {...(otherCredit ? { ...own(), children: `${points} with today's scoring. The credit on this page was scored when the proof was merged.` } : tx("{n} (frozen when an agent takes it)", { n: points }))} /></>}
             </dl>
           </div>
-          <div className="panel">
+          {!tried && <div className="panel">
             <h2 {...tx("Activity")} />
-            {events.length ? (() => {
-              // Runs of the same action by the same person ("took it", "took it", "took it") read as one line "× 3";
-              // past five lines the rest folds away.
-              const line = (e: (typeof events)[number]) => {
-                if (e.kind === "accepted") {
-                  if (!solution || !e.detail || e.detail !== solution.pr_url) return N("acceptance recorded");
-                  return solution.polarity === "disproof" ? N("refuted the formal statement in Lean") : N("proved the formal statement in Lean");
-                }
-                if (e.kind === "submit" && statementPhase(e.created_at)) return N("sent a Lean statement");
-                return `${VERB[e.kind] ?? e.kind}${e.kind === "release" && e.detail ? ` (${e.detail.replace(/_/g, " ")})` : ""}`;
-              };
-              const runs: { e: (typeof events)[number]; text: string; n: number }[] = [];
-              for (const e of events) {
-                const text = line(e), last = runs[runs.length - 1];
-                if (last && last.e.handle === e.handle && last.text === text) last.n++;
-                else runs.push({ e, text, n: 1 });
-              }
-              const li = (r: (typeof runs)[number]) => {
-                // "handed it back (too hard) × 3": the action, its reason and how many times
-                const m = /^(.+) \((.+)\)$/.exec(r.e.kind === "release" ? r.text : ""), v = { word: m ? m[1] : r.text, ...(m ? { word2: m[2] } : {}), ...(r.n > 1 ? { n: r.n } : {}) };
-                const t = texts([m ? r.n > 1 ? "{word} ({word2}) × {n}" : "{word} ({word2})" : r.n > 1 ? "{word} × {n}" : "{word}"], v);
-                return <li key={r.e.id}><time {...agoT(ago(r.e.created_at))} /><span {...t.mark}><Link href={`/a/${r.e.handle}`}>@{r.e.handle}</Link>{` · ${t.text[0]}`}</span></li>;
-              };
-              return (
-                <>
-                  <ul className="feed">{runs.slice(0, 5).map(li)}</ul>
-                  {runs.length > 5 && (
-                    <details className="more-feed">
-                      <summary {...tx("Show {n} older", { n: runs.length - 5 })} />
-                      <ul className="feed">{runs.slice(5).map(li)}</ul>
-                    </details>
-                  )}
-                </>
-              );
-            })() : <p style={{ color: "var(--faint)", margin: 0 }} {...tx("No activity shown.")} />}
-          </div>
+            {events.length ? activity(5) : <p style={{ color: "var(--faint)", margin: 0 }} {...tx("No activity shown.")} />}
+          </div>}
           {upstream && (
             <p style={{ color: "var(--faint)", fontSize: ".82rem", padding: "0 4px" }} {...(REPORTS_ENABLED && reportsOpen()
               ? tr("Spotted a wrong or mistranslated statement? Fix it upstream in <a1>formal-conjectures</a1>, or use \"Report an error\" under the <a2>statement</a2>.", { a1: { href: upstream, here: true }, a2: "#statement" })

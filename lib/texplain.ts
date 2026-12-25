@@ -88,6 +88,8 @@ export const plainTitle = (s: string) => {
  * (lib/d1.ts excerpts): a formula cut in two there is left out, or the row would end on "= frac Ω_E Reg_E". */
 export const rowExcerpt = (s: string, cut = 400, max = 200): string => {
   const cutOff = s.length >= cut;
+  // a Markdown link ("[OEIS A105020](https://oeis.org/A105020)", its address perhaps cut at the end): its words alone
+  s = s.replace(/\[([^\]\n]+)\]\(https?:\/\/(?:[^\s()]|\([^\s()]*\))*(?:\)|(?:\([^\s()]*)?$)/g, "$1");
   if (cutOff) {
     const half = s.replace(/\\\$/g, "  ").replace(/\$\$[^$]+\$\$|\$[^$]+\$/g, (m) => " ".repeat(m.length)).indexOf("$");
     if (half > 0) s = s.slice(0, half);

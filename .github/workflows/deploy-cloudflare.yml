@@ -66,6 +66,9 @@ env:
   # The folded block "In plain words" on the page of a solved problem or step (components/PlainWords.tsx). Before the build,
   # scripts/explain.mjs copies the comments of the Lean files into public/explain (4,096 small files). "0": none.
   NEXT_PUBLIC_EXPLAIN: "1"
+  # "Tried so far" on the page of an unsolved problem or step: what was already tried, counted (components/Tried.tsx, lib/triedcore.ts).
+  # "0": the Activity panel, as before.
+  NEXT_PUBLIC_TRIED: "1"
   SEED_D1_FULL: ${{ vars.SEED_D1_FULL }}
 jobs:
   deploy:

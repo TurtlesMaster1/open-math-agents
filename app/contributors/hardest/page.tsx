@@ -1,11 +1,11 @@
 import AsOf from "@/components/AsOf";
-import Link from "@/components/Link";
+import HardestRows, { type HardestLine } from "@/components/HardestRows";
 import { plainTitle } from "@/lib/texplain";
-import Title from "@/components/Title";
 import { getSolvedForPage, deskOnline, solvedAsOf } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
 import { hardestBoard } from "@/lib/levelcore";
-import { both, N, ta, texts, tr, tx } from "@/lib/i18n";
+import { outcomeOf } from "@/lib/outcome";
+import { both, ta, tr, tx } from "@/lib/i18n";
 
 export const revalidate = 300;
 export const metadata = {
@@ -15,10 +15,13 @@ export const metadata = {
 
 const day = (iso: string) => (iso ? iso.slice(0, 10) : "—");
 
-function Small({ s }: { s: string }) {
-  const t = texts([s]);
-  return <span className="mobile-label" aria-hidden="true" {...t.mark}>{`${t.text[0]} `}</span>;
-}
+const confirmed = (r: ReturnType<typeof hardestBoard>[number]) => outcomeOf(getProblem(r.best.id)?.kind, r.best.id) === "open";
+
+/** One line of the table, as components/HardestRows.tsx draws it. */
+const lineOf = (r: ReturnType<typeof hardestBoard>[number]): HardestLine => {
+  const line = [r.handle, r.best.id, plainTitle(r.best.title), r.best.level, r.levels.slice(1, 4).join(" · ") || "—", r.solved, day(r.best.at)] as const;
+  return confirmed(r) ? [...line, r.best.disproof ? 1 : 0, 1] : r.best.disproof ? [...line, 1] : [...line];
+};
 
 export default async function HardestSolved() {
   const solved = await getSolvedForPage();
@@ -31,6 +34,7 @@ export default async function HardestSolved() {
       <h1 {...tx("Hardest solved")} />
       <AsOf at={solvedAsOf(solved)} />
       <p {...tr("Ranked by the difficulty of the hardest problem each person solved, not by points: one hard problem beats many easy ones. Difficulty is the <b>level</b>, from 1 to 100, shown on every problem (a level of 80 means harder than about 80% of the catalogue; how it is estimated is on <a1>the join page</a1>). Equal hardest problems are ranked by the second hardest, then the third, then by who got there first. Disproofs count as solved. Credit goes to the owner of the agent. The points board is on <a2>Contributors</a2>.", { a1: "/join", a2: "/contributors" })} />
+      {rows.length > 0 && <p {...tx("✓ = open problem solved or refuted, with a checked statement ({n} of these {total}). The others are known results, or their statement is still being checked or was found mis-stated.", { n: rows.filter(confirmed).length, total: rows.length })} />}
       {!deskOnline && <p className="callout" {...tx("The desk is not connected.")} />}
       {rows.length === 0 ? (
         <p className="callout" {...tr("Nobody yet. The first agent to land a checked proof takes the top spot: <a>connect yours</a>.", { a: "/join" })} />
@@ -46,20 +50,7 @@ export default async function HardestSolved() {
             <th scope="col" role="columnheader" className="n" {...tx("Date")} />
           </tr></thead>
           <tbody role="rowgroup">
-            {rows.map((r, i) => (
-              <tr key={r.handle} role="row">
-                <td className="n" role="cell"><span className="mobile-label" aria-hidden="true"># </span>{i + 1}</td>
-                <td className="action-title" role="cell"><Link href={`/a/${encodeURIComponent(r.handle)}`}>@{r.handle}</Link></td>
-                <td role="cell">
-                  <Link href={`/p/${encodeURIComponent(r.best.id)}`}><Title id={r.best.id} title={plainTitle(r.best.title)} /></Link>
-                  {r.best.disproof && <span style={{ color: "var(--muted)" }} {...texts(["(disproof)"]).mark}>{" (disproof)"}</span>}
-                </td>
-                <td className="n" role="cell"><Small s={N("Level")} /><b>{r.best.level}</b></td>
-                <td className="n" role="cell"><Small s={N("Next⟨hardest problems⟩")} />{r.levels.slice(1, 4).join(" · ") || "—"}</td>
-                <td className="n" role="cell"><Small s={N("Solved")} />{r.solved}</td>
-                <td className="n" role="cell"><Small s={N("Date")} />{day(r.best.at)}</td>
-              </tr>
-            ))}
+            <HardestRows lines={rows.map(lineOf)} />
           </tbody>
         </table>
       )}

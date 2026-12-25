@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import Link from "@/components/Link";
 import Title from "@/components/Title";
 import { plainTitle } from "@/lib/texplain";
+import { fold } from "@/lib/fold";
 import { cssColor, onThemeChange } from "@/lib/theme";
+import { LIST_PAGE, squaresOf, type MapRow, type MapSquare, type SquaresFile, type TitlesFile } from "@/lib/mapdata";
 import { N, ta, tas, texts, tx } from "@/lib/i18n";
 
-type LayoutRow = [string, string, number, number, number];
-type Row = [...LayoutRow, number, boolean];
+type Row = [...MapSquare, live: number, solved: boolean];
 type PlotPoint = { x: number; y: number; row: Row };
-type Layout = { sources: string[]; rows: LayoutRow[] };
+/** Titles by id: at first only those the list opens on (whole: false), then all of them. */
+type Titles = { of: Map<string, string>; whole: boolean };
 type Overlay = { live: Record<string, number>; solved: string[]; asOf?: string };
 
 const KINDS = ["open", "known", "warmup", "unformalized"] as const;
@@ -28,21 +30,20 @@ const LEGEND = [
   [N("Known, no formal proof"), COLORS.known], [N("Warm-up"), COLORS.warmup],
   [N("Agent at work"), COLORS.live], [N("Checked in Lean"), COLORS.solved],
 ] as const;
-const LIST_PAGE = 25;
 const MAP_PAGE = 500;
 
 function status(row: Row) {
-  const kind = KINDS[row[3]];
-  if (row[6]) return kind === "known" ? N("Formalized in Lean") : kind === "warmup" ? N("Warm-up done") : N("Proof checked in Lean");
+  const kind = KINDS[row[2]];
+  if (row[5]) return kind === "known" ? N("Formalized in Lean") : kind === "warmup" ? N("Warm-up done") : N("Proof checked in Lean");
   return FILTERS.find(([key]) => key === kind)![1];
 }
 
 function description(row: Row, front?: string) {
-  return tx(front === undefined ? row[5] ? "{word} · {live} live · Difficulty {level}/100" : "{word} · Difficulty {level}/100"
-    : row[5] ? "{front} · {word} · {live} live · Difficulty {level}/100" : "{front} · {word} · Difficulty {level}/100", { word: status(row), level: row[4], ...(row[5] ? { live: String(row[5]) } : {}), ...(front === undefined ? {} : { front }) });
+  return tx(front === undefined ? row[4] ? "{word} · {live} live · Difficulty {level}/100" : "{word} · Difficulty {level}/100"
+    : row[4] ? "{front} · {word} · {live} live · Difficulty {level}/100" : "{front} · {word} · Difficulty {level}/100", { word: status(row), level: row[3], ...(row[4] ? { live: String(row[4]) } : {}), ...(front === undefined ? {} : { front }) });
 }
 
-function Chart({ rows, sources, compact }: { rows: Row[]; sources: string[]; compact: boolean }) {
+function Chart({ rows, sources, titles, compact }: { rows: Row[]; sources: string[]; titles: Titles; compact: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const layout = useRef<PlotPoint[]>([]);
@@ -50,14 +51,17 @@ function Chart({ rows, sources, compact }: { rows: Row[]; sources: string[]; com
   const [selected, setSelected] = useState<Row | null>(null);
   const cell = compact ? 13 : 9;
   const gap = 2;
+  // (a title that has not come yet: the problem's id)
+  const name = (row: Row) => { const t = titles.of.get(row[0]); return t === undefined ? row[0] : plainTitle(t); };
 
-  useEffect(() => {
+  // Before the browser paints: an empty canvas would let the foot of the page into view for a moment.
+  useLayoutEffect(() => {
     const canvas = ref.current, container = wrap.current;
     if (!canvas || !container) return;
     const groups = new Map<number, Row[]>();
     for (const row of rows) {
-      const group = groups.get(row[2]) ?? [];
-      if (!groups.has(row[2])) groups.set(row[2], group);
+      const group = groups.get(row[1]) ?? [];
+      if (!groups.has(row[1])) groups.set(row[1], group);
       group.push(row);
     }
     const orderedGroups = [...groups].sort((a, b) => b[1].length - a[1].length);
@@ -85,8 +89,8 @@ function Chart({ rows, sources, compact }: { rows: Row[]; sources: string[]; com
         context.fillText(sources[source], 0, y + 14, width);
         group.forEach((row, i) => {
           const x = (i % perRow) * pitch, top = y + labelHeight + Math.floor(i / perRow) * pitch;
-          context.fillStyle = fill.get(row[6] ? COLORS.solved : row[5] ? COLORS.live : COLORS[KINDS[row[3]]])!;
-          context.globalAlpha = row[6] || row[5] ? 1 : 0.35 + 0.65 * (row[4] / 100);
+          context.fillStyle = fill.get(row[5] ? COLORS.solved : row[4] ? COLORS.live : COLORS[KINDS[row[2]]])!;
+          context.globalAlpha = row[5] || row[4] ? 1 : 0.35 + 0.65 * (row[3] / 100);
           context.fillRect(x, top, cell, cell);
           points.push({ x, y: top, row });
         });
@@ -128,13 +132,13 @@ function Chart({ rows, sources, compact }: { rows: Row[]; sources: string[]; com
           }} style={{ cursor: hover ? "pointer" : undefined }} />
         {hover && (
           <div className="map-hover" style={{ left: Math.max(0, Math.min(hover.x + 14, (wrap.current?.clientWidth ?? 600) - 260)), top: hover.y + 14 }}>
-            <b>{plainTitle(hover.row[1])}</b>
+            <b>{name(hover.row)}</b>
             <div {...description(hover.row)} />
           </div>
         )}
         {selected && (
           <div className="map-selection">
-            <div role="status"><b>{plainTitle(selected[1])}</b><div {...description(selected)} /></div>
+            <div role="status"><b>{name(selected)}</b><div {...description(selected)} /></div>
             <Link className="btn primary" href={`/p/${encodeURIComponent(selected[0])}`} {...tx("Open problem⟨go to its page⟩")} />
             <button type="button" className="btn" onClick={() => setSelected(null)} {...tx("Close")} />
           </div>
@@ -145,7 +149,8 @@ function Chart({ rows, sources, compact }: { rows: Row[]; sources: string[]; com
 }
 
 export default function MapCanvas() {
-  const [data, setData] = useState<{ sources: string[]; rows: Row[]; asOf: { time: string; n: number } | null } | null>(null);
+  const [data, setData] = useState<{ sources: string[]; rows: Row[]; asOf: { time: string; n: number } | null; bare: boolean } | null>(null);
+  const [titles, setTitles] = useState<Titles>({ of: new Map(), whole: false });
   const [failed, setFailed] = useState(false);
   const [compact, setCompact] = useState<boolean | null>(null);
   const [view, setView] = useState<"list" | "map" | null>(null);
@@ -169,12 +174,31 @@ export default function MapCanvas() {
       if (!response.ok) throw new Error("Could not load map data");
       return response.json();
     });
-    Promise.all([read("/map-data.json") as Promise<Layout>, (read("/api/map") as Promise<Overlay>).catch((): Overlay => ({ live: {}, solved: [] }))])
-      .then(([layout, overlay]) => {
+    // The squares and what is solved first: the other titles, the heavy part, come while these are shown. If the two files are missing or not of
+    // one build (a deploy in between), the file that holds everything.
+    const names = (ids: string[], list: string[]) => new Map(ids.map((id, i) => [id, list[i]]));
+    const whole = async () => {
+      const f = await (read("/map-data.json") as Promise<{ sources: string[]; rows: MapRow[] }>);
+      setTitles({ of: new Map(f.rows.map((r) => [r[0], r[1]])), whole: true });
+      return { sources: f.sources, rows: f.rows.map<MapSquare>(([id, , ...rest]) => [id, ...rest]).sort((a, b) => b[3] - a[3]) };
+    };
+    const overlay = (read("/api/map") as Promise<Overlay>).catch(() => null);
+    const layout = (read("/map-squares.json") as Promise<SquaresFile>).then((f) => {
+      const rows = squaresOf(f), ids = rows.map((r) => r[0]);
+      setTitles((now) => (now.whole ? now : { of: new Map(f.top.map(([i, title]) => [ids[i], title])), whole: false }));
+      overlay.then(() => read("/map-titles.json") as Promise<TitlesFile>).then((t) => {
+        if (t.v !== f.v) throw new Error("titles of another build");
+        setTitles({ of: names(ids, t.titles.split("\n")), whole: true });
+      }).catch(() => whole()).catch(() => { if (!ctl.signal.aborted) setFailed(true); });
+      return { sources: f.sources, rows };
+    }).catch((e) => { if (ctl.signal.aborted) throw e; return whole(); });
+    Promise.all([layout, overlay])
+      .then(([layout, read]) => {
+        const overlay: Overlay = read ?? { live: {}, solved: [] };
         const solved = new Set(overlay.solved);
         setData({
-          sources: layout.sources, asOf: overlay.asOf ? { time: overlay.asOf.slice(11, 16), n: Math.floor((Date.now() - Date.parse(overlay.asOf)) / 60_000) } : null,
-          rows: layout.rows.map<Row>((row) => [...row, overlay.live[row[0]] ?? 0, solved.has(row[0])]).sort((a, b) => b[4] - a[4]),
+          sources: layout.sources, bare: !read, asOf: overlay.asOf ? { time: overlay.asOf.slice(11, 16), n: Math.floor((Date.now() - Date.parse(overlay.asOf)) / 60_000) } : null,
+          rows: layout.rows.map<Row>((row) => [...row, overlay.live[row[0]] ?? 0, solved.has(row[0])]),
         });
       })
       .catch(() => { if (!ctl.signal.aborted) setFailed(true); });
@@ -183,12 +207,14 @@ export default function MapCanvas() {
 
   const activeView = view ?? (compact === null ? null : compact ? "list" : "map");
   const filtered = useMemo(() => data?.rows.filter((row) => (
-    (source === "" || row[2] === Number(source)) && (filter === "all" || KINDS[row[3]] === filter)
+    (source === "" || row[1] === Number(source)) && (filter === "all" || KINDS[row[2]] === filter)
   )) ?? [], [data, source, filter]);
   const matches = useMemo(() => {
-    const text = query.trim().toLowerCase();
-    return text ? filtered.filter(([id, title]) => title.toLowerCase().includes(text) || id.toLowerCase().includes(text)) : filtered;
-  }, [filtered, query]);
+    const text = fold(query.trim());
+    return text ? filtered.filter(([id]) => fold(titles.of.get(id) ?? "").includes(text) || fold(id).includes(text)) : filtered;
+  }, [filtered, query, titles]);
+  // The list waits for the titles it needs: those of its lines, or all of them for a search.
+  const listed = matches.slice(0, listLimit), named = titles.whole || (!query.trim() && listed.every(([id]) => titles.of.has(id)));
   const chartRows = useMemo(() => compact ? filtered.slice(mapPage * MAP_PAGE, (mapPage + 1) * MAP_PAGE) : filtered, [compact, filtered, mapPage]);
 
   function resetPages() {
@@ -197,7 +223,8 @@ export default function MapCanvas() {
   }
 
   return (
-    <div className="problem-map">
+    // (a screen's height kept until the squares or the reason they are missing are there: without it the foot of the page jumps when they come)
+    <div className="problem-map" style={data || failed ? undefined : { minHeight: "100vh" }}>
       <div className="tabs" role="group" {...ta("aria-label", "Map view")}>
         <button className="tab" type="button" onClick={() => setView("list")} aria-pressed={activeView === "list"} {...tx("List")} />
         <button className="tab" type="button" onClick={() => setView("map")} aria-pressed={activeView === "map"} {...tx("Map")} />
@@ -223,18 +250,20 @@ export default function MapCanvas() {
           }} {...tx(label)} />
         ))}
       </div>
-      {!data && <p className="callout" role="status" {...tx(failed ? "The map could not load. Try refreshing the page." : "Loading the map…")} />}
+      {(!data || (activeView === "list" && !named)) && <p className="callout" role="status" {...tx(failed ? "The map could not load. Try refreshing the page." : "Loading the map…")} />}
+      {/* without the solved list every square is drawn as not proved: said, never left to be believed */}
+      {data?.bare && <p className="callout" role="status" {...tx("The accepted proofs could not be read just now. A problem shown as open may already have one.")} />}
       {data?.asOf && <p className="count" {...tx("Proofs and points as of {time} UTC, {n} min ago.", data.asOf)} />}
-      {data && activeView === "list" && (
+      {data && activeView === "list" && named && (
         <>
           <p className="count" role="status" {...tx("{n} problems", { n: matches.length })} />
           {matches.length === 0 && <p className="callout" {...tx("No problems match. Try another title, ID, or filter.")} />}
           <ul className="map-results">
-            {matches.slice(0, listLimit).map((row) => (
+            {listed.map((row) => (
               <li key={row[0]}>
                 <Link href={`/p/${encodeURIComponent(row[0])}`}>
-                  <strong><Title id={row[0]} title={plainTitle(row[1])} /></strong>
-                  <span {...description(row, data.sources[row[2]])} />
+                  <strong><Title id={row[0]} title={plainTitle(titles.of.get(row[0]) ?? row[0])} /></strong>
+                  <span {...description(row, data.sources[row[1]])} />
                 </Link>
               </li>
             ))}
@@ -254,7 +283,7 @@ export default function MapCanvas() {
             </div>
           )}
           {compact && <p className="sub" {...tx("Choose a front to narrow the map. Tap a square to preview a problem.")} />}
-          {chartRows.length ? <Chart key={`${source}:${filter}:${mapPage}:${compact}`} rows={chartRows} sources={data.sources} compact={Boolean(compact)} />
+          {chartRows.length ? <Chart key={`${source}:${filter}:${mapPage}:${compact}`} rows={chartRows} sources={data.sources} titles={titles} compact={Boolean(compact)} />
             : <p className="callout" {...tx("No problems match this front and type.")} />}
         </>
       )}

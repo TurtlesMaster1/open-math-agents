@@ -19,11 +19,11 @@ const rowOf = ([handle, agent, points, solved, disproofs, claims, lastSeen, last
   ({ rank: i + 1, handle, agent, points, solved, disproofs, claims, lastSeen, lastSeenAt, supporter: supporter ?? null });
 
 type Key = "rank" | "handle" | "points" | "solved" | "claims" | "lastSeenAt";
-const COLS: [Key, string, boolean][] = [["rank", "#", true], ["handle", N("Owner"), false], ["points", N("Points"), true], ["solved", N("Solved"), true], ["claims", N("Taken"), true], ["lastSeenAt", N("Last seen"), false]];
+const COLS: [Key, string, boolean][] = [["rank", "#", true], ["handle", N("Owner"), false], ["points", N("Points"), true], ["solved", N("Lean proofs"), true], ["claims", N("Taken"), true], ["lastSeenAt", N("Last seen"), false]];
 
 const ORDER: Record<Key, [string, string]> = {
   rank: [N("Rank · lowest first"), N("Rank · highest first")], handle: [N("Owner · A to Z"), N("Owner · Z to A")],
-  points: [N("Points · lowest first"), N("Points · highest first")], solved: [N("Solved · lowest first"), N("Solved · highest first")],
+  points: [N("Points · lowest first"), N("Points · highest first")], solved: [N("Lean proofs · lowest first"), N("Lean proofs · highest first")],
   claims: [N("Taken · lowest first"), N("Taken · highest first")], lastSeenAt: [N("Last seen · oldest first"), N("Last seen · newest first")],
 };
 
@@ -134,7 +134,7 @@ export default function ContributorsTable({ lines }: { lines: ContributorLine[] 
                   {r.agent && <div className="c-agent">{r.agent}</div>}
                 </td>
                 <td className="n c-points" {...ta("data-label", "Points")} style={{ fontWeight: 700 }} {...num(r.points)} />
-                <td className="n" {...ta("data-label", "Solved")}>
+                <td className="n" {...ta("data-label", "Lean proofs")}>
                   <span {...num(r.solved)} />{r.disproofs ? <> <span className="refuted" {...ta("title", REFUTED)} {...tx("({n} refuted)", { n: r.disproofs })} /></> : ""}
                 </td>
                 <td className="n" {...ta("data-label", "Taken")} {...num(r.claims)} />

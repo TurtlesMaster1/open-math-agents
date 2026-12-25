@@ -4,10 +4,12 @@
 //   data/gen/cards.json     what lists, filters and sorts need, kept in memory (no statement text)
 //   data/gen/cards.txt      the same, column by column, as lib/catalog.ts imports it
 //   data/gen/site_meta.json the few numbers app/layout.tsx shows on every page, so that it need not load the catalogue
+//   data/gen/page_counts.json the numbers of /map and /live/queue that change only with a build, for the same reason
 //   data/gen/catalog.sql    core sources: statements, Lean, full-text index, upstream Lean files (one row per problem)
 //   data/gen/catalog-mo.sql the MathOverflow long tail, packed ~20 questions per row with a contentless full-text
 //                           index, so loading 20,000+ questions writes about 2,000 rows instead of 70,000
 //   public/map-data.json    the map's static layer, served as a static file (no Worker request)
+//   public/map-squares.json, map-titles.json: the same in two files, the squares first (lib/mapdata.ts)
 // Run after scripts/build_statements.mjs. Usage: node scripts/build_data.mjs
 import { oneByteJson } from "./onebyte.mjs";
 import { createHash } from "node:crypto";
@@ -16,6 +18,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import { levels } from "../lib/levelcore.ts";
+import { countReviews } from "../lib/reviewcounts.ts";
+import { mapFiles } from "../lib/mapdata.ts";
 import { csLeanRows } from "./cs_lean_rows.mjs";
 import { chemistryRows } from "./chemistry_rows.mjs";
 import { applyRewrites, loadRewrites } from "./rewrites.mjs";
@@ -383,6 +387,20 @@ for (const [i, p] of all.entries()) {
   mapRows.push([p.id, prefix(p.title, 70), sources.indexOf(p.source), KINDS.indexOf(p.kind), mapLevels[i]]);
 }
 fs.writeFileSync(path.join(ROOT, "public", "map-data.json"), JSON.stringify({ sources, rows: mapRows }));
+{
+  const files = mapFiles(createHash("sha256").update(JSON.stringify([sources, mapRows])).digest("hex").slice(0, 12), sources, mapRows);
+  for (const [name, file] of Object.entries(files)) fs.writeFileSync(path.join(ROOT, "public", `map-${name}.json`), JSON.stringify(file));
+}
+
+// ---- page_counts.json: total and community as lib/catalog.ts counts them (META.total, sourceProblems), reviews as lib/outcome.ts does
+// (statementReviews): tests/fast-pages.test.mjs compares.
+{
+  const read = (f) => (fs.existsSync(path.join(ROOT, "content", f)) ? JSON.parse(fs.readFileSync(path.join(ROOT, "content", f), "utf8")) : {});
+  fs.writeFileSync(path.join(ROOT, "data", "gen", "page_counts.json"), JSON.stringify({
+    total: mapRows.length, community: mapRows.filter((r) => sources[r[2]] === "Community proposals").length,
+    reviews: countReviews(read("open_review.json"), read("community_review.json")),
+  }) + "\n");
+}
 
 // ---- catalog.sql ---------------------------------------------------------------------------------------
 // D1 caps one SQL statement at 100 KB, so long values are split into parts of at most 12,000 characters (36 KB of UTF-8 at worst).

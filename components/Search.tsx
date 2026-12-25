@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import ProblemRow, { type RowData } from "./ProblemRow";
+import { keepList, keptList } from "@/lib/listkept";
 import { N, num, own, ta, tas, tx } from "@/lib/i18n";
 
 type SourceStat = { source: string; total: number; solved: number; open: number; openSolved: number };
@@ -17,6 +18,16 @@ const KINDS = [
   ["all", N("Everything")],
 ] as const;
 
+const PAGE = 30;
+
+/** One answer of /api/problems. An error is an error: its body has no items. */
+async function ask(params: string, signal?: AbortSignal): Promise<{ total: number; items: RowData[] }> {
+  const r = await fetch(`/api/problems?${params}`, { signal });
+  if (!r.ok) throw new Error(`/api/problems ${r.status}`);
+  const j = await r.json();
+  return { total: j.total, items: j.items };
+}
+
 export default function Search({ sources, fields, initial, counts, initialSource, initialKind, bySource, words }: Props) {
   const [q, setQ] = useState("");
   const [kind, setKind] = useState(initialKind ?? "open");
@@ -26,31 +37,48 @@ export default function Search({ sources, fields, initial, counts, initialSource
   const [status, setStatus] = useState("any");
   const [data, setData] = useState(initial);
   const [loading, setLoading] = useState(false);
-  const first = useRef(true);
+  const [failed, setFailed] = useState(false);
+  const [back, setBack] = useState(0); // rows shown when the visitor left this list, asked for again after Back
+  const first = useRef(true), turn = useRef(0), want = useRef(PAGE);
 
-  function params(offset: number) {
-    const sp = new URLSearchParams({ kind, source, field, limit: "30", offset: String(offset) });
+  function params(offset: number, limit = PAGE) {
+    const sp = new URLSearchParams({ kind, source, field, limit: String(limit), offset: String(offset) });
     if (q.trim()) sp.set("q", q.trim());
     if (sort !== "default") sp.set("sort", sort);
     if (status !== "any") sp.set("solved", status);
     return sp.toString();
   }
 
+  // Back from a problem: the list as it was left (its filters, and how many rows), read before anything is asked.
+  useEffect(() => {
+    const gone = () => { turn.current++; }; // rows still on their way when the page is left are dropped
+    const k = keptList();
+    if (!k) return gone;
+    setQ(k.q); setKind(k.kind); setSource(k.source); setField(k.field); setSort(k.sort); setStatus(k.status);
+    want.current = k.rows;
+    setBack(k.rows);
+    return gone;
+  }, []);
+
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     const ctl = new AbortController();
+    turn.current++;
     const t = setTimeout(async () => {
       setLoading(true);
-      try {
-        const r = await fetch(`/api/problems?${params(0)}`, { signal: ctl.signal });
-        const j = await r.json();
-        setData({ total: j.total, items: j.items });
-      } catch {}
+      const rows = want.current;
+      want.current = PAGE;
+      let got: typeof data | null = null;
+      try { got = await ask(params(0, rows), ctl.signal); } catch {}
+      if (ctl.signal.aborted) return; // another filter was chosen meanwhile: its own answer is on the way
+      setFailed(!got);
+      setData(got ?? { total: 0, items: [] }); // never the rows of the filter before under this one
       setLoading(false);
+      if (got) keepList({ q, kind, source, field, sort, status, rows: got.items.length });
     }, 180);
     return () => { clearTimeout(t); ctl.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, kind, source, field, sort, status]);
+  }, [q, kind, source, field, sort, status, back]);
 
   function pickSource(src: string) {
     setSource(src);
@@ -60,10 +88,18 @@ export default function Search({ sources, fields, initial, counts, initialSource
   }
 
   async function more() {
+    if (loading) return; // (aria-disabled, not disabled: the keyboard keeps its place on the button)
+    const mine = turn.current;
     setLoading(true);
-    const r = await fetch(`/api/problems?${params(data.items.length)}`);
-    const j = await r.json();
-    setData((d) => ({ total: j.total, items: [...d.items, ...j.items] }));
+    let got: typeof data | null = null;
+    try { got = await ask(params(data.items.length)); } catch {}
+    if (mine !== turn.current) return; // a filter was changed meanwhile: these rows are not of its list
+    setFailed(!got);
+    if (got) {
+      const items = [...data.items, ...got.items];
+      setData({ total: got.total, items });
+      keepList({ q, kind, source, field, sort, status, rows: items.length });
+    }
     setLoading(false);
   }
 
@@ -132,13 +168,14 @@ export default function Search({ sources, fields, initial, counts, initialSource
           <p className="srcnote" {...tx("\"Solved here\": a proof checked by Lean on this site, including formalized known results and warm-ups. \"Open solved\": an open problem whose proof was accepted and whose formal statement was checked against the original. Proofs still being verified are not counted there. Click a source to list its solved problems, most famous first.")} />
         </details>
       )}
-      <div className="count" {...(loading ? tx("Searching…") : tx("{n} results", { n: data.total }))} />
+      {(loading || !failed || data.items.length > 0) && <div className="count" {...(loading ? tx("Searching…") : tx("{n} results", { n: data.total }))} />}
       <div className="results">
         {data.items.map((p) => <ProblemRow key={p.id} p={p} />)}
-        {data.items.length === 0 && !loading && <div className="row"><div><h3 {...tx("Nothing matches.")} /><p {...tx("Try fewer words or another filter.")} /></div></div>}
+        {data.items.length === 0 && !loading && !failed && <div className="row"><div><h3 {...tx("Nothing matches.")} /><p {...tx("Try fewer words or another filter.")} /></div></div>}
       </div>
+      {failed && !loading && <p className="callout" role="status" {...tx("This list cannot be read right now. Try again in a few minutes.")} />}
       {data.items.length < data.total && (
-        <button className="btn more" onClick={more} disabled={loading} {...tx(loading ? "Loading…" : "Show 30 more")} />
+        <button className="btn more" onClick={more} aria-disabled={loading} {...tx(loading ? "Loading…" : "Show 30 more")} />
       )}
     </div>
   );

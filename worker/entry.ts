@@ -259,16 +259,17 @@ function rscStore(url: URL, res: Response, key: Request, cache: Cache, ctx: Exec
 const RSC_ERROR = /[0-9a-f]:E\{"digest":/;
 // Nor is a profile whose details are being prepared (components/ProfileView.tsx data-partial): the next visitor asks again, and a complete copy stays.
 const PARTIAL = /data-partial(="1"|\\?":\\?"1)/;
-// Nor a problem's page or brief that says its steps or its proofs could not be read (app/p/[id]/page.tsx data-unread, lib/pack.ts STEPS_UNREAD, PROOFS_UNREAD_HERE): kept,
-// it would replace the last good copy, 6 hours for crawlers. Nor a science page that could not read the accepted proofs (components/AsOf.tsx).
-const UNREAD = /data-unread(="(steps|proofs)"|\\?":\\?"(steps|proofs)")|Reduction steps: they could not be read just now|NOTE: the accepted proofs could not be read just now/;
-const MAY_BE_UNREAD = /^\/(p\/[^/]+(\/agent\.txt)?|(cs|chemistry|physics)(\/p\/[^/]+)?)$/;
+// Nor a problem's page or brief that says its steps, its records or its proofs could not be read (app/p/[id]/page.tsx data-unread, lib/pack.ts STEPS_UNREAD, PROOFS_UNREAD_HERE): kept,
+// it would replace the last good copy, 6 hours for crawlers. Nor a science page or a problem list that could not read the accepted proofs (components/AsOf.tsx).
+// (/feed, "events": the quote before the attribute is the page's own, a person's text has a backslash there)
+const UNREAD = /data-unread(="(steps|proofs|records|events)"|\\?":\\?"(steps|proofs|records)")|[^\\]"data-unread":"events"|Reduction steps: they could not be read just now|NOTE: the accepted proofs could not be read just now/;
+const MAY_BE_UNREAD = /^\/(feed|p\/[^/]+(\/agent\.txt)?|(cs|chemistry|physics)(\/p\/[^/]+)?|programs\/[^/]+)$/;
 const incomplete = (payload: string) => PARTIAL.test(payload) || UNREAD.test(payload);
 const unfinished = (payload: string) => RSC_ERROR.test(payload) || incomplete(payload);
 // A science page or brief that could not read the accepted proofs is kept 30 seconds under a key of its own, never in place of the page's copy:
 // while the proofs cannot be read, a data centre asks KV and the ledger again for a page at most that often, not once a visitor.
-const PROOFS_LATE = /data-unread(="proofs"|\\?":\\?"proofs")|NOTE: the accepted proofs could not be read just now/;
-const SCIENCE = /^\/((cs|chemistry|physics)(\/p\/[^/]+(\/agent\.txt)?)?|p\/[^/]+\/agent\.txt)$/; // (and the brief of any problem)
+const PROOFS_LATE = /data-unread(="(proofs|events)"|\\?":\\?"proofs")|[^\\]"data-unread":"events"|NOTE: the accepted proofs could not be read just now/;
+const SCIENCE = /^\/((cs|chemistry|physics)(\/p\/[^/]+(\/agent\.txt)?)?|feed|programs\/[^/]+|p\/[^/]+\/agent\.txt)$/; // (and the brief of any problem, a problem list, and /feed when its events could not be read)
 const LATE_TTL = 30;
 const lateKey = (key: Request) => new Request(key.url.replace(`${ORIGIN}/`, `${ORIGIN}/__late/`));
 const lateCopy = async (cache: Cache, key: Request, path: string): Promise<Response | undefined> => {
@@ -326,6 +327,7 @@ function untrailed(url: URL): string | null {
     if (c === "]" && p.split(/\[|%5[Bb]/).length > p.split(/\]|%5[Dd]/).length - 1) break;
     p = p.slice(0, -m[0].length);
   }
+  p = p.replace(/^\/{2,}/, "/"); // (one slash at the start, as every address of the site has)
   return p !== url.pathname && p.length > 0 ? p : null;
 }
 
@@ -493,8 +495,10 @@ function unavailable(req: Request): Response {
 // /search reads only its own filters (app/search/page.tsx), and sends any other spelling of them to one address.
 // /compare reads only its two names and its tab (app/compare/page.tsx), and sends any other spelling of them to one address.
 // /live/labs reads only ?by= (app/live/labs/page.tsx); any other query is sent to the page itself (LABS_BY).
+// /programs/<source>, /cs/p/<id> and /chemistry/p/<id> read only their address: without a list of their ids (generateStaticParams) vinext calls them
+// dynamic too, and until 25 Dec 2026 they were made again for every visitor, whatever ROUTE_TTL says.
 // /live/status and /live/queue read nothing of the request: dynamic so that vinext keeps no old copy of them per isolate.
-const SEARCH_ONLY = /^\/(contributors|feed|track|search|compare|live\/(status|queue|labs)|a\/[^/]+|solved\/(open|pending|misstated|known|warmup|step))$/;
+const SEARCH_ONLY = /^\/(contributors|feed|track|search|compare|live\/(status|queue|labs)|a\/[^/]+|programs\/[^/]+|(cs|chemistry)\/p\/[^/]+|solved\/(open|pending|misstated|known|warmup|step))$/;
 
 // Stale-while-revalidate, as Next's ISR does: a stored page is fresh for its TTL; after that, for a while longer, it
 // is still served at once (x-page-cache: STALE) while one background render per isolate replaces it. The next visitor
@@ -594,8 +598,8 @@ async function sharedCopy(env: unknown, url: URL, own: boolean, cache: Cache): P
       await got.value.cancel();
       return undefined;
     }
-    // (fresh until the time it was made: always past, so the page is rendered for this data centre behind the answer)
-    return new Response(got.value, { headers: { "content-type": "text/html; charset=utf-8", [FRESH_UNTIL]: String(at) } });
+    // (fresh until just before the time it was made: always past, even read in the same millisecond, so the page is rendered for this data centre behind the answer)
+    return new Response(got.value, { headers: { "content-type": "text/html; charset=utf-8", [FRESH_UNTIL]: String(at - 1) } });
   } catch {
     return undefined;
   } finally {

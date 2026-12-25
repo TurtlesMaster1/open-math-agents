@@ -60,3 +60,7 @@ export const COMPARE_ENABLED = process.env.NEXT_PUBLIC_COMPARE === "1";
 /** NEXT_PUBLIC_EXPLAIN=1 turns on the block "In plain words" on the page of a solved problem or step (components/PlainWords.tsx) and
  * scripts/explain.mjs, which reads what the authors wrote in their Lean files. Off by default: the page is as before. */
 export const EXPLAIN_ENABLED = process.env.NEXT_PUBLIC_EXPLAIN === "1";
+
+/** NEXT_PUBLIC_TRIED=1 turns on "Tried so far" on the page of an unsolved problem or step (components/Tried.tsx, lib/triedcore.ts), in place of
+ * its "Activity" panel, and the same lines in agent.txt and /api/problems/<id>. Off by default: all three are as before. */
+export const TRIED_ENABLED = process.env.NEXT_PUBLIC_TRIED === "1";

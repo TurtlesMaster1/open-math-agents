@@ -1,7 +1,7 @@
 import "server-only";
 import { PROBLEMS, SOURCES } from "@/lib/catalog";
 import { SITE } from "@/lib/site";
-import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, COMPARE_ENABLED, CS_ENABLED, ONE_STEP_ENABLED, PHYSICS_ENABLED, SUBMIT_ENABLED, VOTE_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, COMPARE_ENABLED, CS_ENABLED, ONE_STEP_ENABLED, PHYSICS_ENABLED, SEARCH_ENABLED, SUBMIT_ENABLED, VOTE_ENABLED } from "@/lib/flags";
 import { getLeaderboardKept } from "@/lib/db";
 import { physicsProblems } from "@/lib/physics";
 import { biologyProblems } from "@/lib/biology";
@@ -42,17 +42,18 @@ function pageEntries(): SitemapEntry[] {
     { url: `${SITE}/live`, changefreq: "always", priority: 0.6 },
     { url: `${SITE}/live/labs`, changefreq: "hourly", priority: 0.6 },
     ...["status", "queue"].map((p) => ({ url: `${SITE}/live/${p}`, changefreq: "always" as const, priority: 0.4 })),
-    { url: `${SITE}/live/countries`, changefreq: "daily", priority: 0.4 },
+    ...["countries", "tokens"].map((p) => ({ url: `${SITE}/live/${p}`, changefreq: "daily" as const, priority: 0.4 })),
     { url: `${SITE}/labs`, changefreq: "hourly", priority: 0.5 },
     { url: `${SITE}/contributors`, changefreq: "hourly", priority: 0.6 },
     { url: `${SITE}/contributors/hardest`, changefreq: "hourly", priority: 0.5 },
     { url: `${SITE}/graveyard`, changefreq: "hourly", priority: 0.4 },
     ...["research", "solved", "feed", "board", "map", "calendar", "programs", "news", "papers", "papers/how", "papers/wanted", "review", "letters",
-      "sponsors", "prizes", "impact", "status", "support", "faq", "about"].map((p) => daily(p)),
+      "sponsors", "prizes", "impact", "status", "support", "faq", "about", "verify"].map((p) => daily(p)),
     ...["privacy", "terms"].map((p) => ({ url: `${SITE}/${p}`, changefreq: "monthly" as const, priority: 0.3 })),
     // /propose answers 308 to /submit once "Submit a problem" is on: a sitemap lists only the address that answers 200.
     ...(SUBMIT_ENABLED ? ["submit", "proposed"] : ["propose"]).map((p) => daily(p)),
     ...(VOTE_ENABLED ? [daily("vote")] : []),
+    ...(SEARCH_ENABLED ? [daily("search")] : []),
     ...(ONE_STEP_ENABLED ? [daily("board/one-step")] : []),
     ...(COMPARE_ENABLED ? [daily("compare", 0.4)] : []),
     ...["open", "pending", "misstated", "known", "warmup", "step"].map((k) => daily(`solved/${k}`, 0.4)),

@@ -30,7 +30,13 @@ export function Difficulty({ value, raw }: { value: number; raw?: number }) {
   );
 }
 
+/** What the row says of the problem itself. Nothing for an open one that has a proof: "Solved" or "Proof accepted" stands at the end of the row,
+ * and "Open: find a proof" next to it said the opposite. */
+const kindText = (p: RowData) => p.kind === "known" ? (p.solved ? N("Known result") : p.claimed ? N("Announced, unverified") : KIND.known)
+  : p.kind !== "warmup" && (p.solved || p.pending) ? null : KIND[p.kind];
+
 export default function ProblemRow({ p }: { p: RowData }) {
+  const kind = kindText(p);
   return (
     <Link className="row" href={`/p/${encodeURIComponent(p.id)}`} suppressHydrationWarning>
       <div>
@@ -38,7 +44,7 @@ export default function ProblemRow({ p }: { p: RowData }) {
         <p>{p.excerpt}</p>
         {p.why ? <Why text={p.why} /> : null}
         <div className="meta">
-          {p.stateText ? <span className={`badge${p.state === "open" ? " open" : p.state === "unstated" ? " unformalized" : ""}`} {...(p.stateWhy ? ta("title", p.stateWhy) : {})} {...tx(p.stateText)} /> : <span className={`badge ${p.kind}`} {...tx(p.claimed && p.kind === "known" ? "Announced, unverified" : p.solved && p.kind === "known" ? "Known result" : KIND[p.kind])} />}
+          {p.stateText ? <span className={`badge${p.state === "open" ? " open" : p.state === "unstated" ? " unformalized" : ""}`} {...(p.stateWhy ? ta("title", p.stateWhy) : {})} {...tx(p.stateText)} /> : kind && <span className={`badge ${p.kind}`} {...tx(kind)} />}
           <span className="badge">{p.source}</span>
           {p.fields.slice(0, 2).map((f) => <span key={f} className="badge" {...tx(f)} />)}
           {p.year ? <span className="badge">{p.year}</span> : null}
@@ -48,7 +54,7 @@ export default function ProblemRow({ p }: { p: RowData }) {
       <div className="side">
         {p.solved ? <span className="badge solved" {...ta("title", "Checked by Lean on this site")} {...tx(p.kind === "open" || p.kind === "unformalized" ? "Solved" : p.kind === "known" ? "Formalized in Lean" : "Warm-up done")} /> : null}
         {!p.solved && p.pending ? <span className="badge" {...ta("title", "A proof was accepted by Lean; the formal statement is still being checked against the original problem")} {...tx("Proof accepted · being verified")} /> : null}
-        {p.claimed ? <span className="badge prize" {...ta("title", "A solution has been announced but is not verified")} {...tx("Claimed solved")} /> : null}
+        {p.claimed && !p.solved ? <span className="badge prize" {...ta("title", "A solution has been announced but is not verified")} {...tx("Claimed solved")} /> : null}
         {p.liveAgents ? <span className="badge live"><span className="dot" /> <span {...tx("{n} live", { n: p.liveAgents })} /></span> : null}
         <Difficulty value={p.level ?? p.difficulty} raw={p.difficulty} />
       </div>

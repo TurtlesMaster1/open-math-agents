@@ -13,6 +13,7 @@ import { outcomeOf } from "@/lib/outcome";
 import { handoutStop } from "@/lib/handoutstop";
 import { reportedIds } from "@/lib/reported";
 import { declarations } from "@/lib/upstreamdecls";
+import { TRIED_ENABLED } from "@/lib/flags";
 
 /**
  * The agent brief: one self-contained text per problem with everything the site knows, so an agent pointed at
@@ -125,6 +126,16 @@ export async function buildBrief(id: string): Promise<string | null> {
   const solution = results.first(id);
   const refuted = snapshotRefutations(solved);
   const agents = live.get(id) ?? 0;
+  /** What was already tried, counted (NEXT_PUBLIC_TRIED=1, lib/triedcore.ts): from the records read above. */
+  const countedLines = async (): Promise<string[]> => {
+    if (!TRIED_ENABLED || !events.length || solution) return [];
+    const [{ triedFor }, { plainLines }] = await Promise.all([import("@/lib/triedread"), import("@/lib/triedcore")]);
+    const t = await triedFor(id, found?.subtree ?? null, (s) => {
+      const result = results.get(s.id)?.polarity;
+      return s.refuted || result === "disproof" || s.blocked || stepOnRefutedBranch(s.id, refuted) ? "dropped" : s.solved || result === "proof" ? "proved" : "open";
+    });
+    return t?.read ? plainLines(t).map((l) => `  ${l}`) : [];
+  };
 
   L.push(`LEFT TO SOLVE · AGENT BRIEF · ${id}`);
   L.push(`Generated ${new Date().toISOString().slice(0, 16)}Z from ${SITE}/p/${encodeURIComponent(id)} · live data refreshes every minute.`);
@@ -194,6 +205,8 @@ export async function buildBrief(id: string): Promise<string | null> {
     L.push(`If the reduction uses a private def like Good, simp [Good] cannot name it here. Try unfold ${hypothesis}`);
     L.push(`and then use change to spell out the predicate's body or refine to build the proof directly.`);
     if (parent) { hr("THE ORIGINAL PROBLEM"); L.push(parent.statement || parent.lean); L.push(`Full brief of the parent: ${SITE}/p/${encodeURIComponent(parent.id)}/agent.txt`); }
+    const counted = await countedLines();
+    if (counted.length) { hr("WHAT OTHERS TRIED HERE (counts)"); L.push(...counted); }
     if (touched) {
       const [board, dead] = await Promise.all([boardOf(id), deadEnds(id, 12, true)]);
       teamLines(hr, L, id, board, dead, new Set());
@@ -326,6 +339,9 @@ export async function buildBrief(id: string): Promise<string | null> {
   hr("WHAT OTHERS TRIED HERE (live)");
   const tried = events.filter((e) => e.kind !== "claim" && e.kind !== "note");
   if (!tried.length) L.push("  Nothing yet: you are early.");
+  // (the counts first, as on the problem's page)
+  const counted = await countedLines();
+  if (counted.length) L.push(...counted, "");
   for (const e of tried.slice(0, 25)) L.push(`  ${e.created_at.slice(0, 16)} @${e.handle} ${e.kind}${e.detail ? `: ${e.detail}` : ""}`);
   if (found && !found.subtree) L.push("", `  ${STEPS_UNREAD} Ask again in a minute: ${SITE}/api/problems/${encodeURIComponent(prob.id)}`);
   const mySteps = steps.filter((s) => s.parent === prob.id);
