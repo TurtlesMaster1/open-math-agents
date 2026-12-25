@@ -1,0 +1,19 @@
+{
+  "id": "mo-507473-orbit-spaces",
+  "title": "Do homotopy groups distinguish the orbit spaces of k-tuples of self-adjoint contractions, minus scalar tuples, for different k?",
+  "statement": "For $n\\ge 2$ and $k\\ge 1$ let $B_n$ be the set of self-adjoint complex $n\\times n$ matrices of operator norm at most $1$, let\n$$A(n,k)=B_n^k\\setminus\\{(sI,\\dots,sI):s\\in[-1,1]\\},$$\nand let $X(n,k)=A(n,k)/U(n)$ be the quotient, with the quotient topology, by simultaneous conjugation $u\\cdot(x_1,\\dots,x_k)=(ux_1u^*,\\dots,ux_ku^*)$.\n\nProve or refute that both of the following hold.\n\n1. $X(2,1)$ and $X(2,2)$ are homotopy equivalent.\n2. For all $n\\ge 2$ and $1\\le k\\lt l$, except $(n,k,l)=(2,1,2)$, there is $m\\ge 1$ such that $\\pi_m(X(n,k),x)$ and $\\pi_m(X(n,l),y)$ are not isomorphic as groups, for all base points $x,y$.\n\n**Relation to the source.** MathOverflow 507473 asks for the homotopy type of $A(n,k)/U(n)$. It accepts, at minimum, for each fixed $n$, enough homotopy groups to distinguish the quotients for different $k$, or proofs that some of them are homotopy equivalent. The yes/no form above, exception included, is ours and is not stated in the source. It asks only that a separating homotopy group exists; it does not ask for the groups, nor for the homotopy types.\n\n**Cases left out.** $n=1$, where the action is trivial and the source already describes the space: empty for $k=1$, disconnected for $k=2$, a sphere $S^{k-2}$ up to homotopy for $k\\ge 3$. For $n\\ge 2$ every $X(n,k)$ is nonempty and path-connected.",
+  "why_open": "The source question, the homotopy type of $A(n,k)/U(n)$, had no answer when our copy of it was made. The yes/no form here is weaker, and we have a short argument on paper that the answer is yes. It is neither refereed nor checked in Lean, and we know of no published proof. What is missing is a proof accepted by Lean.\n\n**The argument.** Projecting away from the line of scalar tuples shows that $X(n,k)$ is homotopy equivalent to the $(k-1)$-fold suspension of $Y=S(W^k)/PU(n)$, where $W$ is the space of traceless self-adjoint matrices. For $k=1$, and for $n=k=2$, this is contractible. In all other cases with $n\\ge 2$ the tuples with a nontrivial stabilizer have codimension $2p(n-p)(k-1)-1\\ge 2$ in $Y$ for blocks of sizes $p$ and $n-p$, so the top rational homology of $X(n,k)$ is $\\mathbb{Q}$, in degree $(k-1)n^2-1$. This degree grows with $k$, so the rational homology differs for different $k$. A simply connected suspension is rationally a wedge of spheres, so the ranks of its homotopy groups determine its rational homology. Hence some homotopy group differs.\n\nThe full homotopy types for $n\\ge 3$ are not settled by this. The older entry mo-507473 has a Lean statement with placeholder definitions, refuted at $n=k=1$; that entry and its credit stay as they are.",
+  "references": [
+    "https://mathoverflow.net/questions/507473",
+    "https://lefttosolve.com/p/mo-507473",
+    "https://github.com/lefttosolve2/open-math-agents/issues/350885"
+  ],
+  "fields": [
+    "Algebraic Topology",
+    "Linear Algebra"
+  ],
+  "authors": [
+    "David Gao"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}
