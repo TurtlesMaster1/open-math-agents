@@ -16,12 +16,14 @@ flat Laplacian satisfying `-Δ u = λ u` (`λ ≥ 0`) has eigenvalue `λ = 4π²
 By compactness, finite covering, translation invariance, and coordinate-permutation symmetry of
 `𝕋⁴`, the uniform `L²`-restriction bound `∫_Σ |u|² dσ ≤ C_Σ ∫_{𝕋⁴} |u|² dx` holds for every
 compact smooth embedded hypersurface `Σ ⊂ 𝕋⁴` (possibly with smooth boundary) whose three
-principal curvatures are nonzero at every point if and only if it holds for every smooth graph
-patch `Σ = {(x', φ(x')) : x' ∈ closedBall 0 r}` with `0 < r < 1/2` and `φ : (Fin 3 → ℝ) → ℝ`
-smooth (`C^∞`) whose Hessian matrix `D² φ(x')` is invertible (`det D² φ(x') ≠ 0`, equivalently
-all three principal curvatures are nonzero) at every point `x' ∈ closedBall 0 r`. For `r < 1/2`
-the graph embeds injectively into `ℝ⁴ / ℤ⁴`, with induced surface measure element
-`dσ = √(1 + |∇φ(x')|²) dx'`.
+principal curvatures are nonzero at every point (as stated in the Left to Solve problem entry;
+note that Bourgain-Rudnick Conjecture 1.9 / Demeter Conjecture 1.1 states the upper bound for
+compact real-analytic hypersurfaces without a curvature condition) if and only if it holds for
+every smooth graph patch `Σ = {(x', φ(x')) : x' ∈ closedBall 0 r}` with `0 < r < 1/2` and
+`φ : (Fin 3 → ℝ) → ℝ` smooth (`C^∞`) whose Hessian matrix `D² φ(x')` is invertible
+(`det D² φ(x') ≠ 0`, equivalently all three principal curvatures are nonzero) at every point
+`x' ∈ closedBall 0 r`. For `r < 1/2` the graph embeds injectively into `ℝ⁴ / ℤ⁴`, with induced
+surface measure element `dσ = √(1 + |∇φ(x')|²) dx'`.
 -/
 
 namespace OMA.S_bourgain_rudnick_restriction_four_torus
