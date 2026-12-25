@@ -173,3 +173,5 @@ theorem OMA.solution :
     OMA.R_PrimorialPrime_infinitely_many_primorial_primes_variants_composite_euclid_R2_H2_R1.H1 := by
   intro n hn _
   exact ⟨302, by omega, euclid_302_composite⟩
+
+-- retrigger CI after checker setup fault
