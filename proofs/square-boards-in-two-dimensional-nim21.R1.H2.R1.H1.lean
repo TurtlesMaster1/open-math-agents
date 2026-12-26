@@ -24,6 +24,10 @@ private def bitIdx (p : ℕ × ℕ) : ℕ := 5 * (p.1 - 1) + (p.2 - 1)
 private def boardOf (B : ℕ) : Finset (ℕ × ℕ) :=
   B5.filter fun p => B.testBit (bitIdx p)
 
+private lemma mem_boardOf {B : ℕ} {p : ℕ × ℕ} :
+    p ∈ boardOf B ↔ ((1 ≤ p.1 ∧ p.1 ≤ 5) ∧ (1 ≤ p.2 ∧ p.2 ≤ 5)) ∧ B.testBit (bitIdx p) = true := by
+  rw [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc]
+
 private def buildBits (g : ℕ → Bool) : ℕ → ℕ
   | 0 => 0
   | k + 1 => buildBits g k ||| (if g k then 2 ^ k else 0)
@@ -132,8 +136,7 @@ private lemma boardOf_relabel {invR invC} (hR : isPerm5 invR = true) (hC : isPer
     (B : ℕ) :
     (boardOf (relabel invR invC B)).image (Prod.map (extPerm invR) (extPerm invC)) = boardOf B := by
   ext ⟨a, b⟩
-  simp only [Finset.mem_image, boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc,
-    Prod.map_apply, Prod.mk.injEq, bitIdx]
+  simp only [Finset.mem_image, mem_boardOf, Prod.map_apply, Prod.mk.injEq, bitIdx]
   constructor
   · rintro ⟨⟨x, y⟩, ⟨⟨⟨hx1, hx5⟩, ⟨hy1, hy5⟩⟩, hbit⟩, ha, hb⟩
     rw [relabel, buildBits_testBit] at hbit
@@ -169,8 +172,7 @@ private lemma boardOf_relabel {invR invC} (hR : isPerm5 invR = true) (hC : isPer
 private lemma boardOf_transBits (B : ℕ) :
     boardOf (transBits B) = (boardOf B).image Prod.swap := by
   ext ⟨a, b⟩
-  simp only [Finset.mem_image, boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc,
-    Prod.swap_prod_mk, Prod.mk.injEq, bitIdx]
+  simp only [Finset.mem_image, mem_boardOf, Prod.swap_prod_mk, Prod.mk.injEq, bitIdx]
   constructor
   · rintro ⟨⟨⟨ha1, ha5⟩, ⟨hb1, hb5⟩⟩, hbit⟩
     rw [transBits, buildBits_testBit] at hbit
@@ -288,13 +290,15 @@ private theorem grundy_of_checkTransInv {ip ipInv B : ℕ} (h : checkTransInv ip
     · rw [if_neg h1]
   have hF_mem : ∀ p ∈ boardOf B, F p ∈ boardOf B := by
     intro ⟨a, b⟩ hp
-    simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc, bitIdx] at hp ⊢
+    rw [mem_boardOf] at hp ⊢
     obtain ⟨⟨⟨ha1, ha5⟩, ⟨hb1, hb5⟩⟩, hbit⟩ := hp
+    dsimp only [bitIdx] at hbit
     dsimp only [F]
     rw [if_pos ⟨ha1, ha5, hb1, hb5⟩]
     have hlt1 := isPerm5_lt hpiInv (show b - 1 < 5 by omega)
     have hlt2 := isPerm5_lt hpi (show a - 1 < 5 by omega)
     refine ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, ?_⟩
+    dsimp only [bitIdx]
     simp only [Nat.add_sub_cancel]
     rw [← hsy (a - 1) (by omega) (b - 1) (by omega)]
     exact hbit
@@ -307,8 +311,9 @@ private theorem grundy_of_checkTransInv {ip ipInv B : ℕ} (h : checkTransInv ip
     refine ⟨hS p (hTS hpT), ?_⟩
     intro hFpT
     have hpB := hsub (hTS hpT)
-    simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc, bitIdx] at hpB
+    rw [mem_boardOf] at hpB
     obtain ⟨⟨⟨hp1, hp5⟩, ⟨hq1, hq5⟩⟩, hbit⟩ := hpB
+    dsimp only [bitIdx] at hbit
     have hFp_eq : F p = (pAt piInv (p.2 - 1) + 1, pAt pi (p.1 - 1) + 1) := by
       dsimp only [F]; rw [if_pos ⟨hp1, hp5, hq1, hq5⟩]
     rcases hline with ⟨i, hi⟩ | ⟨j, hj⟩
@@ -330,14 +335,14 @@ private theorem grundy_of_checkTransInv {ip ipInv B : ℕ} (h : checkTransInv ip
       exact Bool.false_ne_true hbit
   · obtain ⟨p0, hp0⟩ := hne
     have hp0B := hsub (hTS hp0)
-    simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc] at hp0B
+    rw [mem_boardOf] at hp0B
     rcases hline with ⟨i, hi⟩ | ⟨j, hj⟩
     · right
       refine ⟨pAt pi (i - 1) + 1, ?_⟩
       intro q hq
       obtain ⟨p, hpT, rfl⟩ := Finset.mem_image.mp hq
       have hpB := hsub (hTS hpT)
-      simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc] at hpB
+      rw [mem_boardOf] at hpB
       dsimp only [F]
       rw [if_pos ⟨hpB.1.1.1, hpB.1.1.2, hpB.1.2.1, hpB.1.2.2⟩, hi p hpT]
     · left
@@ -345,7 +350,7 @@ private theorem grundy_of_checkTransInv {ip ipInv B : ℕ} (h : checkTransInv ip
       intro q hq
       obtain ⟨p, hpT, rfl⟩ := Finset.mem_image.mp hq
       have hpB := hsub (hTS hpT)
-      simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc] at hpB
+      rw [mem_boardOf] at hpB
       dsimp only [F]
       rw [if_pos ⟨hpB.1.1.1, hpB.1.1.2, hpB.1.2.1, hpB.1.2.2⟩, hj p hpT]
 
@@ -400,13 +405,15 @@ private theorem grundy_of_checkEvenInv {ir ic B : ℕ} (h : checkEvenInv ir ic B
     · rw [if_neg h1]
   have hF_mem : ∀ p ∈ boardOf B, F p ∈ boardOf B := by
     intro ⟨a, b⟩ hp
-    simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc, bitIdx] at hp ⊢
+    rw [mem_boardOf] at hp ⊢
     obtain ⟨⟨⟨ha1, ha5⟩, ⟨hb1, hb5⟩⟩, hbit⟩ := hp
+    dsimp only [bitIdx] at hbit
     dsimp only [F]
     rw [if_pos ⟨ha1, ha5, hb1, hb5⟩]
     have hlt1 := isPerm5_lt hfr (show a - 1 < 5 by omega)
     have hlt2 := isPerm5_lt hfc (show b - 1 < 5 by omega)
     refine ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, ?_⟩
+    dsimp only [bitIdx]
     simp only [Nat.add_sub_cancel]
     exact (hsy (a - 1) (by omega) (b - 1) (by omega) hbit).2.2
   apply grundy_eq_zero_of_inv (boardOf B) F hF_inv _ (boardOf B).card (boardOf B) rfl Subset.rfl hF_mem
@@ -418,8 +425,9 @@ private theorem grundy_of_checkEvenInv {ir ic B : ℕ} (h : checkEvenInv ir ic B
     refine ⟨hS p (hTS hpT), ?_⟩
     intro hFpT
     have hpB := hsub (hTS hpT)
-    simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc, bitIdx] at hpB
+    rw [mem_boardOf] at hpB
     obtain ⟨⟨⟨hp1, hp5⟩, ⟨hq1, hq5⟩⟩, hbit⟩ := hpB
+    dsimp only [bitIdx] at hbit
     have hFp_eq : F p = (pAt fr (p.1 - 1) + 1, pAt fc (p.2 - 1) + 1) := by
       dsimp only [F]; rw [if_pos ⟨hp1, hp5, hq1, hq5⟩]
     have hne_rc := hsy (p.1 - 1) (by omega) (p.2 - 1) (by omega) hbit
@@ -438,7 +446,7 @@ private theorem grundy_of_checkEvenInv {ir ic B : ℕ} (h : checkEvenInv ir ic B
       intro q hq
       obtain ⟨p, hpT, rfl⟩ := Finset.mem_image.mp hq
       have hpB := hsub (hTS hpT)
-      simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc] at hpB
+      rw [mem_boardOf] at hpB
       dsimp only [F]
       rw [if_pos ⟨hpB.1.1.1, hpB.1.1.2, hpB.1.2.1, hpB.1.2.2⟩, hi p hpT]
     · right
@@ -446,7 +454,7 @@ private theorem grundy_of_checkEvenInv {ir ic B : ℕ} (h : checkEvenInv ir ic B
       intro q hq
       obtain ⟨p, hpT, rfl⟩ := Finset.mem_image.mp hq
       have hpB := hsub (hTS hpT)
-      simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc] at hpB
+      rw [mem_boardOf] at hpB
       dsimp only [F]
       rw [if_pos ⟨hpB.1.1.1, hpB.1.1.2, hpB.1.2.1, hpB.1.2.2⟩, hj p hpT]
 
@@ -455,6 +463,16 @@ private def moveMask (isCol : Bool) (line sub : ℕ) : ℕ :=
   buildBits (fun k =>
     if isCol then decide (k % 5 = line) && sub.testBit (k / 5)
     else decide (k / 5 = line) && sub.testBit (k % 5)) 25
+
+private lemma moveMask_false_testBit (line sub k : ℕ) :
+    (moveMask false line sub).testBit k = true ↔
+      k < 25 ∧ k / 5 = line ∧ sub.testBit (k % 5) = true := by
+  simp [moveMask, buildBits_testBit]
+
+private lemma moveMask_true_testBit (line sub k : ℕ) :
+    (moveMask true line sub).testBit k = true ↔
+      k < 25 ∧ k % 5 = line ∧ sub.testBit (k / 5) = true := by
+  simp [moveMask, buildBits_testBit]
 
 private lemma bit_sub_of_and_eq {M B : ℕ} (h : (M &&& B) = M) (k : ℕ)
     (hk : M.testBit k = true) : B.testBit k = true := by
@@ -480,7 +498,7 @@ private lemma boardOf_xor_eq_sdiff {B M : ℕ} (h : (M &&& B) = M) :
     cases hB : B.testBit (bitIdx p) <;> cases hM : M.testBit (bitIdx p)
     · simp [hB, hM] at hxor
     · have := bit_sub_of_and_eq h (bitIdx p) hM; rw [hB] at this; exact absurd this (by decide)
-    · exact ⟨⟨hp, hB⟩, fun hc => by rw [hM] at hc; exact Bool.false_ne_true hc.2⟩
+    · exact ⟨⟨hp, rfl⟩, fun hc => Bool.false_ne_true hc.2⟩
     · simp [hB, hM] at hxor
   · rintro ⟨⟨hp, hB⟩, hnot⟩
     have hM : M.testBit (bitIdx p) = false := by
@@ -499,19 +517,17 @@ private lemma moveMask_legal {isCol : Bool} {line sub B : ℕ} (hl : line < 5)
   refine ⟨?_, ?_, ?_⟩
   · cases isCol
     · refine ⟨(line + 1, j + 1), ?_⟩
-      simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc, bitIdx,
-        Nat.add_sub_cancel, moveMask, buildBits_testBit]
-      have hlt : 5 * line + j < 25 := by omega
-      have hdiv : (5 * line + j) / 5 = line := by omega
-      have hmod : (5 * line + j) % 5 = j := by omega
-      exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by simp [hlt, hdiv, hmod, hjb]⟩
+      rw [mem_boardOf, moveMask_false_testBit]
+      dsimp only [bitIdx]
+      simp only [Nat.add_sub_cancel]
+      exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by omega, by omega,
+        by rwa [show (5 * line + j) % 5 = j by omega]⟩
     · refine ⟨(j + 1, line + 1), ?_⟩
-      simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc, bitIdx,
-        Nat.add_sub_cancel, moveMask, buildBits_testBit]
-      have hlt : 5 * j + line < 25 := by omega
-      have hdiv : (5 * j + line) / 5 = j := by omega
-      have hmod : (5 * j + line) % 5 = line := by omega
-      exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by simp [hlt, hdiv, hmod, hjb]⟩
+      rw [mem_boardOf, moveMask_true_testBit]
+      dsimp only [bitIdx]
+      simp only [Nat.add_sub_cancel]
+      exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, by omega, by omega,
+        by rwa [show (5 * j + line) / 5 = j by omega]⟩
   · intro p hp
     simp only [boardOf, Finset.mem_filter] at hp ⊢
     exact ⟨hp.1, bit_sub_of_and_eq hsub (bitIdx p) hp.2⟩
@@ -519,16 +535,14 @@ private lemma moveMask_legal {isCol : Bool} {line sub B : ℕ} (hl : line < 5)
     · left
       refine ⟨line + 1, ?_⟩
       intro p hp
-      simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc, bitIdx,
-        moveMask, buildBits_testBit, Bool.and_eq_true, decide_eq_true_eq] at hp
-      have hdiv : (5 * (p.1 - 1) + (p.2 - 1)) / 5 = p.1 - 1 := by omega
+      rw [mem_boardOf, moveMask_false_testBit] at hp
+      dsimp only [bitIdx] at hp
       omega
     · right
       refine ⟨line + 1, ?_⟩
       intro p hp
-      simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc, bitIdx,
-        moveMask, buildBits_testBit, Bool.and_eq_true, decide_eq_true_eq] at hp
-      have hmod : (5 * (p.1 - 1) + (p.2 - 1)) % 5 = p.2 - 1 := by omega
+      rw [mem_boardOf, moveMask_true_testBit] at hp
+      dsimp only [bitIdx] at hp
       omega
 
 private def pack5 (b0 b1 b2 b3 b4 : Bool) : ℕ :=
@@ -549,7 +563,7 @@ private lemma exists_moveMask {B : ℕ} {T : Finset (ℕ × ℕ)} (hT : IsLegalR
   obtain ⟨hne, hTS, hline⟩ := hT
   obtain ⟨p0, hp0⟩ := hne
   have hp0B := hTS hp0
-  simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc] at hp0B
+  rw [mem_boardOf] at hp0B
   rcases hline with ⟨i, hi⟩ | ⟨j, hj⟩
   · have hi1 : 1 ≤ i ∧ i ≤ 5 := by rw [← hi p0 hp0]; exact hp0B.1.1
     let sub := pack5 (decide ((i, 1) ∈ T)) (decide ((i, 2) ∈ T)) (decide ((i, 3) ∈ T))
@@ -574,12 +588,12 @@ private lemma exists_moveMask {B : ℕ} {T : Finset (ℕ × ℕ)} (hT : IsLegalR
       exact Bool.false_ne_true hb
     have hTeq : T = boardOf (moveMask false (i - 1) sub) := by
       ext ⟨a, b⟩
-      simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc, bitIdx,
-        moveMask, buildBits_testBit, Bool.and_eq_true, decide_eq_true_eq]
+      rw [mem_boardOf, moveMask_false_testBit]
+      dsimp only [bitIdx]
       constructor
       · intro hmem
         have hB := hTS hmem
-        simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc] at hB
+        rw [mem_boardOf] at hB
         have hai : a = i := hi (a, b) hmem
         have hlt : 5 * (a - 1) + (b - 1) < 25 := by omega
         have hdiv : (5 * (a - 1) + (b - 1)) / 5 = a - 1 := by omega
@@ -595,20 +609,23 @@ private lemma exists_moveMask {B : ℕ} {T : Finset (ℕ × ℕ)} (hT : IsLegalR
     have hand : (moveMask false (i - 1) sub &&& B) = moveMask false (i - 1) sub := by
       apply and_eq_of_bit_sub
       intro k hk
-      rw [moveMask, buildBits_testBit] at hk
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at hk
+      rw [moveMask_false_testBit] at hk
       obtain ⟨hk25, hdiv, hsb⟩ := hk
       have hmem : (k / 5 + 1, k % 5 + 1) ∈ boardOf (moveMask false (i - 1) sub) := by
-        simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc, bitIdx,
-          Nat.add_sub_cancel, moveMask, buildBits_testBit, Bool.and_eq_true, decide_eq_true_eq]
+        rw [mem_boardOf, moveMask_false_testBit]
+        dsimp only [bitIdx]
+        simp only [Nat.add_sub_cancel]
         have hk_eq : 5 * (k / 5) + k % 5 = k := by omega
         rw [hk_eq]
         exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, hk25, hdiv, hsb⟩
       rw [← hTeq] at hmem
       have hB := hTS hmem
-      simp only [boardOf, Finset.mem_filter, bitIdx, Nat.add_sub_cancel] at hB
+      rw [mem_boardOf] at hB
+      have hbitB := hB.2
+      dsimp only [bitIdx] at hbitB
+      simp only [Nat.add_sub_cancel] at hbitB
       have hk_eq : 5 * (k / 5) + k % 5 = k := by omega
-      rwa [hk_eq] at hB
+      rwa [hk_eq] at hbitB
     exact ⟨false, i - 1, by omega, sub, hsub_pos, pack5_lt _ _ _ _ _, hand, hTeq⟩
   · have hj1 : 1 ≤ j ∧ j ≤ 5 := by rw [← hj p0 hp0]; exact hp0B.1.2
     let sub := pack5 (decide ((1, j) ∈ T)) (decide ((2, j) ∈ T)) (decide ((3, j) ∈ T))
@@ -633,12 +650,12 @@ private lemma exists_moveMask {B : ℕ} {T : Finset (ℕ × ℕ)} (hT : IsLegalR
       exact Bool.false_ne_true hb
     have hTeq : T = boardOf (moveMask true (j - 1) sub) := by
       ext ⟨a, b⟩
-      simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc, bitIdx,
-        moveMask, buildBits_testBit, Bool.and_eq_true, decide_eq_true_eq]
+      rw [mem_boardOf, moveMask_true_testBit]
+      dsimp only [bitIdx]
       constructor
       · intro hmem
         have hB := hTS hmem
-        simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc] at hB
+        rw [mem_boardOf] at hB
         have hbj : b = j := hj (a, b) hmem
         have hlt : 5 * (a - 1) + (b - 1) < 25 := by omega
         have hdiv : (5 * (a - 1) + (b - 1)) / 5 = a - 1 := by omega
@@ -654,20 +671,23 @@ private lemma exists_moveMask {B : ℕ} {T : Finset (ℕ × ℕ)} (hT : IsLegalR
     have hand : (moveMask true (j - 1) sub &&& B) = moveMask true (j - 1) sub := by
       apply and_eq_of_bit_sub
       intro k hk
-      rw [moveMask, buildBits_testBit] at hk
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at hk
+      rw [moveMask_true_testBit] at hk
       obtain ⟨hk25, hmod, hsb⟩ := hk
       have hmem : (k / 5 + 1, k % 5 + 1) ∈ boardOf (moveMask true (j - 1) sub) := by
-        simp only [boardOf, Finset.mem_filter, B5, Finset.mem_product, Finset.mem_Icc, bitIdx,
-          Nat.add_sub_cancel, moveMask, buildBits_testBit, Bool.and_eq_true, decide_eq_true_eq]
+        rw [mem_boardOf, moveMask_true_testBit]
+        dsimp only [bitIdx]
+        simp only [Nat.add_sub_cancel]
         have hk_eq : 5 * (k / 5) + k % 5 = k := by omega
         rw [hk_eq]
         exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, hk25, hmod, hsb⟩
       rw [← hTeq] at hmem
       have hB := hTS hmem
-      simp only [boardOf, Finset.mem_filter, bitIdx, Nat.add_sub_cancel] at hB
+      rw [mem_boardOf] at hB
+      have hbitB := hB.2
+      dsimp only [bitIdx] at hbitB
+      simp only [Nat.add_sub_cancel] at hbitB
       have hk_eq : 5 * (k / 5) + k % 5 = k := by omega
-      rwa [hk_eq] at hB
+      rwa [hk_eq] at hbitB
     exact ⟨true, j - 1, by omega, sub, hsub_pos, pack5_lt _ _ _ _ _, hand, hTeq⟩
 
 -- Canonical P-position table (indices 0..45 are instant-symmetry leaves, 46..216 inductive)
@@ -765,6 +785,7 @@ private lemma checkMoves_sound (maxIdx B : ℕ) :
   | [], _, _, _, hm, _ => by simp at hm
   | (isCol, line, sub) :: ms, reps, h, m, hm, hand => by
     unfold checkMoves at h
+    dsimp only at h
     rcases List.mem_cons.mp hm with rfl | htl
     · dsimp only at hand
       rw [if_pos (beq_iff_eq.mpr hand)] at h
