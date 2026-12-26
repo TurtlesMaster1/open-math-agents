@@ -793,7 +793,7 @@ private lemma ham_cycle_of_two_mul_add_one [DecidableRel G.Adj]
         exact List.mem_toFinset.mp (huniv ▸ Finset.mem_univ u)
       have hzc : u ∈ z :: c := hperm_zc.symm.subset hmem_l
       rcases List.mem_cons.mp hzc with rfl | huc
-      · exact absurd ((G.mem_neighborFinset _ _).mp hu) (G.loopless z)
+      · exact absurd ((G.mem_neighborFinset _ _).mp hu) (G.loopless.irrefl z)
       · exact huc
     -- Helper: cyclic index successor on c
     let nxt (i : ℕ) : ℕ := (i + 1) % (2 * m)
@@ -842,8 +842,8 @@ private lemma ham_cycle_of_two_mul_add_one [DecidableRel G.Adj]
             rw [List.head_append_of_ne_nil ha_ne, List.head_eq_getElem_zero]; simp
           rw [hgl, hhd]
           have h1 := List.isChain_iff_getElem.mp hc_chain (r - 1) (by omega)
-          have : r - 1 + 1 = r := by omega
-          simpa [this] using h1
+          have hidx : c[r - 1 + 1]'(by omega) = c[r]'(by omega) := by congr 1; omega
+          rwa [hidx] at h1
       refine ⟨hrc_ne, hrclen, hrc_chain, hperm.nodup_iff.mpr hc_nd, hperm, hrc_close, fun t ht => ?_⟩
       by_cases hrt : r + t < 2 * m
       · have h1 : t < (c.drop r).length := by simp [hc_len]; omega
@@ -875,8 +875,8 @@ private lemma ham_cycle_of_two_mul_add_one [DecidableRel G.Adj]
           rw [← hy, List.head_eq_getElem_zero, hrc0]; exact hzin, hrc_chain⟩
       · rw [List.getLast_cons hrc_ne, List.head_cons, List.getLast_eq_getElem]
         have : rc[rc.length - 1]'(by omega) = c[i]'(by omega) := by
-          have heq : rc.length - 1 = 2 * m - 1 := by omega
-          simpa [heq] using hrc_last
+          have hidx : rc[rc.length - 1]'(by omega) = rc[2 * m - 1]'(by omega) := by congr 1; omega
+          rw [hidx, hrc_last]
         rw [this]; exact hzi.symm
     -- If z ~ c[i], z ~ c[j] (i ≠ j), and c[nxt i] ~ c[nxt j], splice into a Hamiltonian cycle!
     by_cases hchord : ∃ i j, ∃ hi : i < 2 * m, ∃ hj : j < 2 * m, i ≠ j ∧
@@ -1020,7 +1020,7 @@ private lemma ham_cycle_of_two_mul_add_one [DecidableRel G.Adj]
       intro x hx y hy hadj
       simp only [I, Finset.mem_insert] at hx hy
       rcases hx with rfl | hx <;> rcases hy with rfl | hy
-      · exact G.loopless x hadj
+      · exact G.loopless.irrefl x hadj
       · obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hy
         have ha_lt : a.1 < 2 * m := Finset.mem_range.mp (Finset.mem_filter.mp a.2).1
         have hza : G.Adj z (c[a.1]'(by omega)) := by simpa [ha_lt] using (Finset.mem_filter.mp a.2).2
@@ -1036,7 +1036,7 @@ private lemma ham_cycle_of_two_mul_add_one [DecidableRel G.Adj]
         have hab : a.1 ≠ b.1 := fun e => by
           have : c[nxt a.1]'(by rw [hc_len]; exact Nat.mod_lt _ (by omega)) =
                  c[nxt b.1]'(by rw [hc_len]; exact Nat.mod_lt _ (by omega)) := by congr 1; simp [nxt, e]
-          exact G.loopless _ (this ▸ hadj)
+          exact G.loopless.irrefl _ (this ▸ hadj)
         have hza : G.Adj z (c[a.1]'(by omega)) := by simpa [ha_lt] using (Finset.mem_filter.mp a.2).2
         have hzb : G.Adj z (c[b.1]'(by omega)) := by simpa [hb_lt] using (Finset.mem_filter.mp b.2).2
         exact hchord ⟨a.1, b.1, ha_lt, hb_lt, hab, hza, hzb, hadj⟩
@@ -1117,8 +1117,8 @@ private lemma ham_cycle_of_two_mul_add_one [DecidableRel G.Adj]
     subst ha0
     have hb1_A : b - 1 ∈ A := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), by
       simp only [show b - 1 + 1 < l.length by omega, dite_true]
-      have : b - 1 + 1 = b := by omega
-      simpa [this] using hxy⟩
+      have hidx : l[b - 1 + 1]'(by omega) = l[b]'hb_lt := by congr 1; omega
+      rw [hidx]; exact hxy⟩
     have hb1_B : b - 1 ∈ B := hB_eq (b - 1) (by omega) (by omega)
     exact Finset.disjoint_left.mp hdisj hb1_A hb1_B
   have hb_lt_k : b < k := by
@@ -1244,7 +1244,7 @@ private lemma ham_of_three_twins [DecidableRel G.Adj]
     Adj := fun C₁ C₂ => ∃ x ∈ C₁.1, ∃ y ∈ C₂.1, G.Adj x y
     symm := fun C₁ C₂ ⟨x, hx, y, hy, hxy⟩ => ⟨y, hy, x, hx, hxy.symm⟩
     loopless := fun C ⟨x, hx, y, hy, hxy⟩ =>
-      G.loopless x ((hC_adj_equiv C C x hx x hx y hy x hx).mp hxy)
+      G.loopless.irrefl x ((hC_adj_equiv C C x hx x hx y hy x hx).mp hxy)
   }
   have hH_adj_all : ∀ {C₁ C₂ : ↥P}, H.Adj C₁ C₂ → ∀ x ∈ C₁.1, ∀ y ∈ C₂.1, G.Adj x y := by
     intro C₁ C₂ ⟨x₀, hx₀, y₀, hy₀, hxy₀⟩ x hx y hy
@@ -1730,8 +1730,8 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
         rw [G.mem_neighborFinset]
         have h0j : G.Adj (l[0]'(by omega)) (l[j - 1 + 1]'(by omega)) := by
           simpa [show j - 1 + 1 < l.length by omega] using (Finset.mem_filter.mp hjm1_A).2
-        have : j - 1 + 1 = j := by omega
-        simpa [this] using h0j
+        have hidx : l[j - 1 + 1]'(by omega) = l[j]'hjlt := by congr 1; omega
+        rwa [hidx] at h0j
       have hNw_sub_k : G.neighborFinset w ⊆ G.neighborFinset (l[k]'(by omega)) := by
         intro z hz
         obtain ⟨j, hjlt, rfl⟩ := List.getElem_of_mem (hNw_sub_l z hz)
@@ -1772,7 +1772,7 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
         have ⟨hzN, hzR⟩ := Finset.mem_inter.mp hz
         rw [hReq] at hzR; simp only [Finset.mem_insert, Finset.mem_singleton] at hzR
         rcases hzR with rfl | rfl | rfl
-        · exact absurd ((G.mem_neighborFinset _ _).mp hzN) (G.loopless a)
+        · exact absurd ((G.mem_neighborFinset _ _).mp hzN) (G.loopless.irrefl a)
         · exact Or.inl ((G.mem_neighborFinset _ _).mp hzN)
         · exact Or.inr ((G.mem_neighborFinset _ _).mp hzN)
       have hb_nb : G.Adj b a ∨ G.Adj b c := by
@@ -1781,7 +1781,7 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
         rw [hReq] at hzR; simp only [Finset.mem_insert, Finset.mem_singleton] at hzR
         rcases hzR with rfl | rfl | rfl
         · exact Or.inl ((G.mem_neighborFinset _ _).mp hzN)
-        · exact absurd ((G.mem_neighborFinset _ _).mp hzN) (G.loopless b)
+        · exact absurd ((G.mem_neighborFinset _ _).mp hzN) (G.loopless.irrefl b)
         · exact Or.inr ((G.mem_neighborFinset _ _).mp hzN)
       have hc_nb : G.Adj c a ∨ G.Adj c b := by
         obtain ⟨z, hz⟩ := Finset.card_pos.mp (Nat.pos_of_ne_zero (hiso c hcR))
@@ -1790,7 +1790,7 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
         rcases hzR with rfl | rfl | rfl
         · exact Or.inl ((G.mem_neighborFinset _ _).mp hzN)
         · exact Or.inr ((G.mem_neighborFinset _ _).mp hzN)
-        · exact absurd ((G.mem_neighborFinset _ _).mp hzN) (G.loopless c)
+        · exact absurd ((G.mem_neighborFinset _ _).mp hzN) (G.loopless.irrefl c)
       rcases ha_nb with hab' | hac'
       · rcases hc_nb with hca' | hcb'
         · exact ⟨b, a, c, hab.symm, hbc, hac, by rw [hReq]; ext x; simp; tauto, hab'.symm, hca'.symm⟩
@@ -1818,7 +1818,7 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
         intro x hx; have ⟨hxN, hxR⟩ := Finset.mem_inter.mp hx
         rw [hR_123] at hxR; simp only [Finset.mem_insert, Finset.mem_singleton] at hxR ⊢
         rcases hxR with rfl | rfl | rfl
-        · exact absurd ((G.mem_neighborFinset _ _).mp hxN) (G.loopless w₁)
+        · exact absurd ((G.mem_neighborFinset _ _).mp hxN) (G.loopless.irrefl w₁)
         · exact Or.inl rfl
         · exact Or.inr rfl
       calc (G.neighborFinset w₁ ∩ R).card ≤ ({w₂, w₃} : Finset V).card := Finset.card_le_card hsub
@@ -1832,7 +1832,7 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
         intro x hx; have ⟨hxN, hxR⟩ := Finset.mem_inter.mp hx
         rw [hR_123] at hxR; simp only [Finset.mem_insert, Finset.mem_singleton] at hxR ⊢
         rcases hxR with rfl | rfl | rfl
-        · exact absurd ((G.mem_neighborFinset _ _).mp hxN) (G.loopless w₁)
+        · exact absurd ((G.mem_neighborFinset _ _).mp hxN) (G.loopless.irrefl w₁)
         · exact Or.inl rfl
         · exact Or.inr rfl
       have heq : G.neighborFinset w₁ ∩ R = {w₂, w₃} :=
@@ -1858,7 +1858,7 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
         have hsub : G.neighborFinset u ∩ R = {v, w} := by
           ext x; simp only [Finset.mem_inter, SimpleGraph.mem_neighborFinset, hRu, Finset.mem_insert, Finset.mem_singleton]
           constructor
-          · rintro ⟨hx, rfl | rfl | rfl⟩; exact absurd hx (G.loopless u); exact Or.inl rfl; exact Or.inr rfl
+          · rintro ⟨hx, rfl | rfl | rfl⟩; exact absurd hx (G.loopless.irrefl u); exact Or.inl rfl; exact Or.inr rfl
           · rintro (rfl | rfl); exact ⟨h1, Or.inr (Or.inl rfl)⟩; exact ⟨h3, Or.inr (Or.inr rfl)⟩
         rw [hsub, Finset.card_pair hvw]
       have hu_deg := hidxN_deg u huR
@@ -1915,7 +1915,7 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
         have heq : G.neighborFinset u ∩ R = {v} := by
           ext x; simp only [Finset.mem_inter, SimpleGraph.mem_neighborFinset, hRu, Finset.mem_insert, Finset.mem_singleton]
           constructor
-          · rintro ⟨hx, rfl | rfl⟩; exact absurd hx (G.loopless u); rfl
+          · rintro ⟨hx, rfl | rfl⟩; exact absurd hx (G.loopless.irrefl u); rfl
           · rintro rfl; exact ⟨huv_adj, Or.inr rfl⟩
         rw [heq, Finset.card_singleton]
       have hS1_card : (idxN w₁).card = d - 1 := by
@@ -2018,10 +2018,10 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
         rw [hReq] at hw hzR; simp only [Finset.mem_insert, Finset.mem_singleton] at hw hzR
         have hadj := (G.mem_neighborFinset _ _).mp hz
         rcases hw with rfl | rfl <;> rcases hzR with rfl | rfl
-        · exact G.loopless _ hadj
+        · exact G.loopless.irrefl _ hadj
         · exact hadj12 hadj
         · exact hadj12 hadj.symm
-        · exact G.loopless _ hadj
+        · exact G.loopless.irrefl _ hadj
       -- For each w ∈ R: either N(w) = N(l[0]) or N(w) = N(l[k])!
       have hw_twin : ∀ w ∈ R, G.neighborFinset w = G.neighborFinset (l[0]'(by omega)) ∨
           G.neighborFinset w = G.neighborFinset (l[k]'(by omega)) := by
@@ -2039,7 +2039,8 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
             rw [G.mem_neighborFinset]
             have h0j : G.Adj (l[0]'(by omega)) (l[j - 1 + 1]'(by omega)) := by
               simpa [show j - 1 + 1 < l.length by omega] using (Finset.mem_filter.mp hjm1_A).2
-            have : j - 1 + 1 = j := by omega; simpa [this] using h0j
+            have hidx : l[j - 1 + 1]'(by omega) = l[j]'hjlt := by congr 1; omega
+            rwa [hidx] at h0j
           exact Finset.eq_of_subset_of_card_le hsub0 (by change G.degree _ ≤ G.degree _; rw [hreg, hreg])
         · right
           have hsubk : G.neighborFinset w ⊆ G.neighborFinset (l[k]'(by omega)) := by
@@ -2092,11 +2093,14 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
               (G.mem_neighborFinset _ _).mp (hu0 ▸ (G.mem_neighborFinset _ _).mpr (by simpa [hjlt] using (Finset.mem_filter.mp hj).2))
             refine ⟨hj1, hjk, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), ?_⟩⟩
             simp only [show j - 1 + 1 < l.length by omega, dite_true]
-            have : j - 1 + 1 = j := by omega; simpa [this] using hadj0
+            have hidx : l[j - 1 + 1]'(by omega) = l[j]'hjlt := by congr 1; omega
+            rw [hidx]; exact hadj0
           · rintro ⟨hj1, hjk, hjm1A⟩
             have h0j : G.Adj (l[0]'(by omega)) (l[j - 1 + 1]'(by omega)) := by
               simpa [show j - 1 + 1 < l.length by omega] using (Finset.mem_filter.mp hjm1A).2
-            have h0j' : G.Adj (l[0]'(by omega)) (l[j]'(by omega)) := by have : j - 1 + 1 = j := by omega; simpa [this] using h0j
+            have h0j' : G.Adj (l[0]'(by omega)) (l[j]'(by omega)) := by
+              have hidx : l[j - 1 + 1]'(by omega) = l[j]'(by omega) := by congr 1; omega
+              rwa [hidx] at h0j
             have huj : G.Adj u (l[j]'(by omega)) :=
               (G.mem_neighborFinset _ _).mp (hu0.symm ▸ (G.mem_neighborFinset _ _).mpr h0j')
             exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), by simpa [show j < l.length by omega] using huj⟩
@@ -2140,7 +2144,8 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
             rw [G.mem_neighborFinset]
             have h0j : G.Adj (l[0]'(by omega)) (l[j - 1 + 1]'(by omega)) := by
               simpa [show j - 1 + 1 < l.length by omega] using (Finset.mem_filter.mp hjm1_A).2
-            have : j - 1 + 1 = j := by omega; simpa [this] using h0j
+            have hidx : l[j - 1 + 1]'(by omega) = l[j]'hjlt := by congr 1; omega
+            rwa [hidx] at h0j
           have hv0 : G.neighborFinset v = G.neighborFinset (l[0]'(by omega)) :=
             Finset.eq_of_subset_of_card_le hsub0 (by change G.degree _ ≤ G.degree _; rw [hreg, hreg])
           exact h0k_twin (hv0.symm.trans hvk)
@@ -2231,21 +2236,30 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
             have h1 := ((hS1_eq_A (g + 3 + 2 * ((a - g - 2) / 2))).mp hm).2.2
             have : g + 3 + 2 * ((a - g - 2) / 2) - 1 = a := by omega
             rwa [this] at h1
+        have h2d_inB : 2 * d ∈ B := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), by
+          simp only [show 2 * d < l.length by omega, dite_true]
+          have hstep := List.isChain_iff_getElem.mp hc (2 * d) (by omega)
+          have hidx : l[2 * d + 1]'(by omega) = l[k]'(by omega) := by congr 1; omega
+          rw [hidx] at hstep; exact hstep.symm⟩
         have hB_char : ∀ b < k, ((b < g ∧ b % 2 = 1) ∨ (g < b ∧ b % 2 = 0)) → b ∈ B := by
           intro b hb hcase
           have hb_ne_g : b ≠ g := by rcases hcase with ⟨h, _⟩ | ⟨h, _⟩ <;> omega
+          by_cases hb2d : b = 2 * d
+          · subst hb2d; exact h2d_inB
           refine (hAB_cov b hb hb_ne_g).resolve_left fun hbA => ?_
           rcases hcase with ⟨hltg, hodd⟩ | ⟨hgtg, hev⟩
           · have h1 := (hS1_eq_A (b + 1)).mpr ⟨by omega, by omega, by simpa using hbA⟩
             have h0 := hLu_all (b / 2) (by omega)
             have heq : 1 + 2 * (b / 2) + 1 = b + 1 := by omega
-            exact hidxN_no_consec u huR (1 + 2 * (b / 2)) h0 (heq ▸ h1)
+            rw [← heq] at h1
+            exact hidxN_no_consec u huR (1 + 2 * (b / 2)) h0 h1
           · by_cases hbg1 : b = g + 1
             · subst hbg1; exact Finset.disjoint_left.mp hdisj hbA hg1_in_B
             · have h1 := (hS1_eq_A (b + 1)).mpr ⟨by omega, by omega, by simpa using hbA⟩
               have h0 := hRu_all ((b - g - 3) / 2) (by omega)
               have heq : g + 3 + 2 * ((b - g - 3) / 2) + 1 = b + 1 := by omega
-              exact hidxN_no_consec u huR (g + 3 + 2 * ((b - g - 3) / 2)) h0 (heq ▸ h1)
+              rw [← heq] at h1
+              exact hidxN_no_consec u huR (g + 3 + 2 * ((b - g - 3) / 2)) h0 h1
         -- Build independent set X = {u, v} ∪ {l[a] : (a < g ∧ a even) ∨ (g < a ≤ k ∧ a odd)} of size d + 3!
         let Xidx : Finset ℕ := (Finset.range l.length).filter fun a => (a < g ∧ a % 2 = 0) ∨ (g < a ∧ a % 2 = 1)
         have hXidx_card : Xidx.card = d + 1 := by
@@ -2291,13 +2305,15 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
             · have ha1 : 1 ≤ a := (hidxN_sub u huR a ha_in).1
               have hprev := hLu_all ((a - 1) / 2) (by omega)
               have heq : 1 + 2 * ((a - 1) / 2) + 1 = a := by omega
-              exact hidxN_no_consec u huR (1 + 2 * ((a - 1) / 2)) hprev (heq ▸ ha_in)
+              rw [← heq] at ha_in
+              exact hidxN_no_consec u huR (1 + 2 * ((a - 1) / 2)) hprev ha_in
             · have hak : a < k := (hidxN_sub u huR a ha_in).2
               by_cases hag2 : a = g + 2
               · exact hg2_not_u (hag2 ▸ ha_in)
               · have hprev := hRu_all ((a - g - 4) / 2) (by omega)
                 have heq : g + 3 + 2 * ((a - g - 4) / 2) + 1 = a := by omega
-                exact hidxN_no_consec u huR (g + 3 + 2 * ((a - g - 4) / 2)) hprev (heq ▸ ha_in)
+                rw [← heq] at ha_in
+                exact hidxN_no_consec u huR (g + 3 + 2 * ((a - g - 4) / 2)) hprev ha_in
           have hnot_v_X : ∀ a (ha : a ∈ Xidx), ¬G.Adj v (l[a]'(Finset.mem_range.mp (Finset.mem_filter.mp ha).1)) := by
             intro a ha hadj
             have hcond := (Finset.mem_filter.mp ha).2
@@ -2324,11 +2340,11 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
           intro x hx y hy hadj
           simp only [X, Finset.mem_insert] at hx hy
           rcases hx with rfl | rfl | hx <;> rcases hy with rfl | rfl | hy
-          · exact G.loopless _ hadj
+          · exact G.loopless.irrefl _ hadj
           · exact huv_not hadj
           · obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hy; exact hnot_u_X a.1 a.2 hadj
           · exact huv_not hadj.symm
-          · exact G.loopless _ hadj
+          · exact G.loopless.irrefl _ hadj
           · obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hy; exact hnot_v_X a.1 a.2 hadj
           · obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hx; exact hnot_u_X a.1 a.2 hadj.symm
           · obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hx; exact hnot_v_X a.1 a.2 hadj.symm
@@ -2339,7 +2355,7 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
             · by_cases heq' : a.1 = b.1
               · have : l[a.1]'(Finset.mem_range.mp (Finset.mem_filter.mp a.2).1) =
                        l[b.1]'(Finset.mem_range.mp (Finset.mem_filter.mp b.2).1) := by congr 1
-                exact G.loopless _ (this ▸ hadj)
+                exact G.loopless.irrefl _ (this ▸ hadj)
               · exact hnot_XX b.1 a.1 b.2 a.2 (by omega) hadj.symm
         have hbd := (indep_set_bound_and_bipartite hreg (by omega) X hX_ind).1
         omega
@@ -2359,7 +2375,7 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
       refine Finset.card_eq_zero.mpr (Finset.eq_empty_iff_forall_notMem.mpr fun z hz => ?_)
       have ⟨hzN, hzR⟩ := Finset.mem_inter.mp hz
       rw [hReq, Finset.mem_singleton] at hzR; subst hzR
-      exact G.loopless w ((G.mem_neighborFinset _ _).mp hzN)
+      exact G.loopless.irrefl w ((G.mem_neighborFinset _ _).mp hzN)
     have hS_card : (idxN w).card = d := by have := hidxN_deg w hwR; omega
     -- Independent set I = {w, l[0]} ∪ {l[j + 1] : j ∈ idxN w} has size d + 2!
     let I_shift : Finset V := (idxN w).attach.image fun x =>
@@ -2398,11 +2414,11 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
         have ⟨_, hak⟩ := hidxN_sub w hwR a.1 a.2
         exact hidxN_notA w hwR a.1 a.2 (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hak, by simpa [show a.1 + 1 < l.length by omega] using h0u⟩)
       rcases hx with rfl | rfl | hx <;> rcases hy with rfl | rfl | hy
-      · exact G.loopless _ hadj
-      · exact (hnot_ends w hwR).1 hadj
+      · exact G.loopless.irrefl _ hadj
+      · exact (hnot_ends x hwR).1 hadj
       · exact hnot_w_s y hy hadj
-      · exact (hnot_ends w hwR).1 hadj.symm
-      · exact G.loopless _ hadj
+      · exact (hnot_ends y hwR).1 hadj.symm
+      · exact G.loopless.irrefl _ hadj
       · exact hnot_0_s y hy hadj
       · exact hnot_w_s x hx hadj.symm
       · exact hnot_0_s x hx hadj.symm
@@ -2412,7 +2428,7 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
         have hb1 : b.1 + 1 < l.length := by have := hidxN_sub w hwR b.1 b.2; omega
         have hwa : G.Adj w (l[a.1]'(by omega)) := by simpa [show a.1 < l.length by omega] using (Finset.mem_filter.mp a.2).2
         have hwb : G.Adj w (l[b.1]'(by omega)) := by simpa [show b.1 < l.length by omega] using (Finset.mem_filter.mp b.2).2
-        have hab : a.1 ≠ b.1 := fun e => G.loopless _ (by
+        have hab : a.1 ≠ b.1 := fun e => G.loopless.irrefl _ (by
           have : l[a.1 + 1]'ha1 = l[b.1 + 1]'hb1 := by congr 1; omega
           exact this ▸ hadj)
         by_cases hlt' : a.1 < b.1
@@ -2454,7 +2470,7 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
     have hE_sub : insert w E ⊆ I := by
       intro x hx
       rcases Finset.mem_insert.mp hx with rfl | hxE
-      · exact Finset.mem_insert_self w _
+      · exact Finset.mem_insert_self x _
       · obtain ⟨t, _, rfl⟩ := Finset.mem_image.mp hxE
         have h1 : 2 * t.1 < l.length := by have := Finset.mem_range.mp t.2; omega
         have hp := hparity (2 * t.1) h1
