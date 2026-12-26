@@ -1020,7 +1020,7 @@ private lemma ham_cycle_of_two_mul_add_one [DecidableRel G.Adj]
       intro x hx y hy hadj
       simp only [I, Finset.mem_insert] at hx hy
       rcases hx with rfl | hx <;> rcases hy with rfl | hy
-      · exact G.loopless.irrefl x hadj
+      · exact G.loopless.irrefl _ hadj
       · obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hy
         have ha_lt : a.1 < 2 * m := Finset.mem_range.mp (Finset.mem_filter.mp a.2).1
         have hza : G.Adj z (c[a.1]'(by omega)) := by simpa [ha_lt] using (Finset.mem_filter.mp a.2).2
@@ -1199,7 +1199,7 @@ private lemma ham_of_three_twins_odd [DecidableRel G.Adj]
     have hc : ∀ C ∈ P, C.card = t := fun C hC => by
       obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hC; exact htc_card x a
     simp only [id_eq]
-    rw [Finset.sum_congr rfl hc, Finset.sum_const, smul_eq_mul]
+    rw [Finset.sum_congr rfl hc, Finset.sum_const, smul_eq_mul, ← hunion]
   let P : Finset (Finset V) := Finset.univ.image tc
   have hP_card_mul : Fintype.card V = P.card * t := by
     simpa [Finset.card_univ] using hdvd_of_closed Finset.univ (fun _ _ _ _ => Finset.mem_univ _)
@@ -1224,8 +1224,8 @@ private lemma ham_of_three_twins_odd [DecidableRel G.Adj]
   have hC_ne : ∀ C : ↥P, C.1.Nonempty := fun C => by
     obtain ⟨x, _, hx⟩ := Finset.mem_image.mp C.2
     exact ⟨x, hx ▸ htc_mem x⟩
-  have hC_adj_equiv : ∀ (C₁ C₂ : ↥P) (x₁ ∈ C₁.1) (x₂ ∈ C₁.1) (y₁ ∈ C₂.1) (y₂ ∈ C₂.1),
-      G.Adj x₁ y₁ ↔ G.Adj x₂ y₂ := by
+  have hC_adj_equiv : ∀ (C₁ C₂ : ↥P), ∀ x₁ ∈ C₁.1, ∀ x₂ ∈ C₁.1, ∀ y₁ ∈ C₂.1, ∀ y₂ ∈ C₂.1,
+      (G.Adj x₁ y₁ ↔ G.Adj x₂ y₂) := by
     intro C₁ C₂ x₁ hx₁ x₂ hx₂ y₁ hy₁ y₂ hy₂
     obtain ⟨u₁, _, hu₁⟩ := Finset.mem_image.mp C₁.2
     obtain ⟨u₂, _, hu₂⟩ := Finset.mem_image.mp C₂.2
@@ -1460,6 +1460,7 @@ private lemma no_consec_odd_eq (a m : ℕ) (S : Finset ℕ)
       have hm := hih r (by omega)
       have heq : a + 2 + 2 * r = a + 2 * (r + 1) := by omega
       rw [← heq]
+      exact (Finset.mem_erase.mp hm).2
 
 
 /-! ## Main Theorem for n = 2d + 3 (d ≥ 6) -/
@@ -1630,8 +1631,8 @@ private lemma ham_of_two_mul_deg_add_three [DecidableRel G.Adj]
       (fun h => (hmemR w).mp hw (List.mem_reverse.mp h)) j' hj'_lt
       (by rw [hrev_j]; exact hwj) (by rw [hrev_0, hrev_j1]; exact hkj1)
     have := hmax l' hl'c hl'nd; rw [hrev_len] at hl'len; omega
-  have hpath_R_bounds : ∀ {p : List V}, p ≠ [] → p.IsChain G.Adj → p.Nodup →
-      (∀ x ∈ p, x ∈ R) → ∀ j ∈ idxN (p.getLast ‹_›), p.length ≤ j ∧ j + p.length ≤ k := by
+  have hpath_R_bounds : ∀ {p : List V} (hpne : p ≠ []), p.IsChain G.Adj → p.Nodup →
+      (∀ x ∈ p, x ∈ R) → ∀ j ∈ idxN (p.getLast hpne), p.length ≤ j ∧ j + p.length ≤ k := by
     intro p hpne hpc hpnd hpR j hj
     have hjlt := Finset.mem_range.mp (Finset.mem_filter.mp hj).1
     have hadj : G.Adj (p.getLast hpne) (l[j]'hjlt) := by simpa [hjlt] using (Finset.mem_filter.mp hj).2
@@ -1665,7 +1666,7 @@ private lemma ham_of_two_mul_deg_add_three [DecidableRel G.Adj]
         have heq : G.neighborFinset u ∩ R = {v} := by
           ext x; simp only [Finset.mem_inter, SimpleGraph.mem_neighborFinset, hRu, Finset.mem_insert, Finset.mem_singleton]
           constructor
-          · rintro ⟨hx, rfl | rfl⟩; exact absurd hx (G.loopless.irrefl u); rfl
+          · rintro ⟨hx, rfl | rfl⟩; exact absurd hx (G.loopless.irrefl _); rfl
           · rintro rfl; exact ⟨huv_adj, Or.inr rfl⟩
         rw [heq, Finset.card_singleton]
       have hS1_card : (idxN w₁).card = (d - 2) + 1 := by
@@ -1686,7 +1687,7 @@ private lemma ham_of_two_mul_deg_add_three [DecidableRel G.Adj]
       have hw2_4 : G.Adj w₂ (l[4]'(by omega)) := by simpa [show 4 < l.length by omega] using (Finset.mem_filter.mp h4_in2).2
       obtain ⟨l', hl'gt, hl'c, hl'nd⟩ := splice_path_replace hc hnd (p := [w₁, w₂]) (by simp)
         (by simp [hadj12]) (by simp [hw12])
-        (fun x hx => by simp at hx; rcases hx with rfl | rfl; exact (hmemR w₁).mp hw1R; exact (hmemR w₂).mp hw2R)
+        (fun x hx => by simp at hx; rcases hx with h | h; (rw [h]; exact (hmemR w₁).mp hw1R); rw [h]; exact (hmemR w₂).mp hw2R)
         2 4 (by decide) (by omega) (by simp) (by simpa using hw1_2) (by simpa using hw2_4)
       have := hmax l' hl'c hl'nd; omega
     · -- w₁ ≁ w₂ -> N(w₁) = N(l[0]) = N(l[k]) -> 3 twins -> ham_of_three_twins_odd!
