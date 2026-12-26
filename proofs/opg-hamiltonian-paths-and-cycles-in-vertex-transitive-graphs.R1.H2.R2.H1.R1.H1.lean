@@ -1858,7 +1858,7 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
         have hsub : G.neighborFinset u ∩ R = {v, w} := by
           ext x; simp only [Finset.mem_inter, SimpleGraph.mem_neighborFinset, hRu, Finset.mem_insert, Finset.mem_singleton]
           constructor
-          · rintro ⟨hx, rfl | rfl | rfl⟩; exact absurd hx (G.loopless.irrefl u); exact Or.inl rfl; exact Or.inr rfl
+          · rintro ⟨hx, rfl | rfl | rfl⟩; exact absurd hx (G.loopless.irrefl _); exact Or.inl rfl; exact Or.inr rfl
           · rintro (rfl | rfl); exact ⟨h1, Or.inr (Or.inl rfl)⟩; exact ⟨h3, Or.inr (Or.inr rfl)⟩
         rw [hsub, Finset.card_pair hvw]
       have hu_deg := hidxN_deg u huR
@@ -1872,13 +1872,16 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
         have hj_in : j ∈ idxN x := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hjlt, by simpa [hjlt] using hxy⟩
         have hj3 : j = 3 := by
           rw [hR_123] at hxR; simp only [Finset.mem_insert, Finset.mem_singleton] at hxR
-          rcases hxR with rfl | rfl | rfl
-          · have hb := hpath_R_bounds (p := [w₃, w₂, w₁]) (by simp) hp31_c hp31_nd hp31_R j (by simpa using hj_in)
+          rcases hxR with hxw1 | hxw2 | hxw3
+          · rw [hxw1] at hj_in
+            have hb := hpath_R_bounds (p := [w₃, w₂, w₁]) (by simp) hp31_c hp31_nd hp31_R j (by simpa using hj_in)
             simp at hb; omega
-          · have hb := hpath_R_bounds (p := [w₁, w₃, w₂]) (by simp) (by simp [hadj13, hadj23.symm])
+          · rw [hxw2] at hj_in
+            have hb := hpath_R_bounds (p := [w₁, w₃, w₂]) (by simp) (by simp [hadj13, hadj23.symm])
               (by simp [h13, h12, h23.symm]) (fun z hz => by simp at hz; rcases hz with rfl | rfl | rfl <;> assumption) j (by simpa using hj_in)
             simp at hb; omega
-          · have hb := hpath_R_bounds (p := [w₁, w₂, w₃]) (by simp) (by simp [hadj12, hadj23])
+          · rw [hxw3] at hj_in
+            have hb := hpath_R_bounds (p := [w₁, w₂, w₃]) (by simp) (by simp [hadj12, hadj23])
               (by simp [h12, h13, h23]) (fun z hz => by simp at hz; rcases hz with rfl | rfl | rfl <;> assumption) j (by simpa using hj_in)
             simp at hb; omega
         subst hj3; exact hy3 rfl
@@ -1915,7 +1918,7 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
         have heq : G.neighborFinset u ∩ R = {v} := by
           ext x; simp only [Finset.mem_inter, SimpleGraph.mem_neighborFinset, hRu, Finset.mem_insert, Finset.mem_singleton]
           constructor
-          · rintro ⟨hx, rfl | rfl⟩; exact absurd hx (G.loopless.irrefl u); rfl
+          · rintro ⟨hx, rfl | rfl⟩; exact absurd hx (G.loopless.irrefl _); rfl
           · rintro rfl; exact ⟨huv_adj, Or.inr rfl⟩
         rw [heq, Finset.card_singleton]
       have hS1_card : (idxN w₁).card = d - 1 := by
@@ -1941,12 +1944,12 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
         by_cases hlt' : j < m
         · obtain ⟨l', hl'gt, hl'c, hl'nd⟩ := splice_path_replace hc hnd (p := [w₁, w₂]) (by simp)
             (by simp [hadj12]) (by simp [hw12])
-            (fun x hx => by simp at hx; rcases hx with rfl | rfl; exact (hmemR w₁).mp hw1R; exact (hmemR w₂).mp hw2R)
+            (fun x hx => by simp at hx; rcases hx with rfl | rfl; exact (hmemR _).mp hw1R; exact (hmemR _).mp hw2R)
             j m hlt' hmlt (by simp; omega) (by simpa using hw1j.symm) (by simpa using hw2m)
           have := hmax l' hl'c hl'nd; omega
         · obtain ⟨l', hl'gt, hl'c, hl'nd⟩ := splice_path_replace hc hnd (p := [w₂, w₁]) (by simp)
             (by simp [hadj12.symm]) (by simp [hw12.symm])
-            (fun x hx => by simp at hx; rcases hx with rfl | rfl; exact (hmemR w₂).mp hw2R; exact (hmemR w₁).mp hw1R)
+            (fun x hx => by simp at hx; rcases hx with rfl | rfl; exact (hmemR _).mp hw2R; exact (hmemR _).mp hw1R)
             m j (by omega) hjlt (by simp; omega) (by simpa using hw2m.symm) (by simpa using hw1j)
           have := hmax l' hl'c hl'nd; omega
       have hp1_0 := no_consec_even_hits_pair 2 (d - 1) (idxN w₁) hS1_sub (hidxN_no_consec w₁ hw1R) hS1_card 0 (by omega)
@@ -2001,9 +2004,10 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
         rw [Finset.card_sdiff_of_subset hsub_union, Finset.card_range, Finset.card_union_of_disjoint hdisj, hA_card, hB_card]
         omega
       obtain ⟨g, hg_eq⟩ := Finset.card_eq_one.mp hgap_card
-      have hg_lt : g < k := Finset.mem_range.mp (Finset.mem_sdiff.mp (by rw [hg_eq]; simp)).1
+      have hg_mem : g ∈ Finset.range k \ (A ∪ B) := by rw [hg_eq]; simp
+      have hg_lt : g < k := Finset.mem_range.mp (Finset.mem_sdiff.mp hg_mem).1
       have hg_notAB : g ∉ A ∧ g ∉ B := by
-        have h := (Finset.mem_sdiff.mp (by rw [hg_eq]; simp)).2
+        have h := (Finset.mem_sdiff.mp hg_mem).2
         exact ⟨fun hA => h (Finset.mem_union_left B hA), fun hB => h (Finset.mem_union_right A hB)⟩
       have hAB_cov : ∀ i < k, i ≠ g → i ∈ A ∨ i ∈ B := by
         intro i hi hig
