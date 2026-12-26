@@ -2034,7 +2034,7 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
             obtain ⟨j, hjlt, rfl⟩ := List.getElem_of_mem (hNw_sub_l w hw z hz)
             have hj_in : j ∈ idxN w := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hjlt, by simpa [hjlt] using (G.mem_neighborFinset _ _).mp hz⟩
             have ⟨hj1, hjk⟩ := hidxN_sub w hw j hj_in
-            have hjm1_ne_g : j - 1 ≠ g := fun e => hg1_not (by have : j = g + 1 := by omega; rwa [← this])
+            have hjm1_ne_g : j - 1 ≠ g := fun e => hg1_not ((show j = g + 1 by omega) ▸ hj_in)
             have hjm1_A : j - 1 ∈ A := (hAB_cov (j - 1) (by omega) hjm1_ne_g).resolve_right (hidxN_notB w hw j hj_in)
             rw [G.mem_neighborFinset]
             have h0j : G.Adj (l[0]'(by omega)) (l[j - 1 + 1]'(by omega)) := by
@@ -2139,7 +2139,7 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
             obtain ⟨j, hjlt, rfl⟩ := List.getElem_of_mem (hNw_sub_l v hvR z hz)
             have hj_in : j ∈ idxN v := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hjlt, by simpa [hjlt] using (G.mem_neighborFinset _ _).mp hz⟩
             have ⟨hj1, hjk⟩ := hidxN_sub v hvR j hj_in
-            have hjm1_ne_g : j - 1 ≠ g := fun e => hnot (by have : j = g + 1 := by omega; rwa [← this])
+            have hjm1_ne_g : j - 1 ≠ g := fun e => hnot ((show j = g + 1 by omega) ▸ hj_in)
             have hjm1_A : j - 1 ∈ A := (hAB_cov (j - 1) (by omega) hjm1_ne_g).resolve_right (hidxN_notB v hvR j hj_in)
             rw [G.mem_neighborFinset]
             have h0j : G.Adj (l[0]'(by omega)) (l[j - 1 + 1]'(by omega)) := by
@@ -2375,7 +2375,7 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
       refine Finset.card_eq_zero.mpr (Finset.eq_empty_iff_forall_notMem.mpr fun z hz => ?_)
       have ⟨hzN, hzR⟩ := Finset.mem_inter.mp hz
       rw [hReq, Finset.mem_singleton] at hzR; subst hzR
-      exact G.loopless.irrefl w ((G.mem_neighborFinset _ _).mp hzN)
+      exact G.loopless.irrefl _ ((G.mem_neighborFinset _ _).mp hzN)
     have hS_card : (idxN w).card = d := by have := hidxN_deg w hwR; omega
     -- Independent set I = {w, l[0]} ∪ {l[j + 1] : j ∈ idxN w} has size d + 2!
     let I_shift : Finset V := (idxN w).attach.image fun x =>
