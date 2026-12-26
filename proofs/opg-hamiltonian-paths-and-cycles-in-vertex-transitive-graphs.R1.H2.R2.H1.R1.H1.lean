@@ -1020,7 +1020,7 @@ private lemma ham_cycle_of_two_mul_add_one [DecidableRel G.Adj]
       intro x hx y hy hadj
       simp only [I, Finset.mem_insert] at hx hy
       rcases hx with rfl | hx <;> rcases hy with rfl | hy
-      · exact G.loopless.irrefl x hadj
+      · exact G.loopless.irrefl _ hadj
       · obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hy
         have ha_lt : a.1 < 2 * m := Finset.mem_range.mp (Finset.mem_filter.mp a.2).1
         have hza : G.Adj z (c[a.1]'(by omega)) := by simpa [ha_lt] using (Finset.mem_filter.mp a.2).2
@@ -1197,7 +1197,7 @@ private lemma ham_of_three_twins [DecidableRel G.Adj]
     have hc : ∀ C ∈ P, C.card = t := fun C hC => by
       obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hC; exact htc_card x a
     simp only [id_eq]
-    rw [Finset.sum_congr rfl hc, Finset.sum_const, smul_eq_mul]
+    rw [Finset.sum_congr rfl hc, Finset.sum_const, smul_eq_mul, ← hunion]
   let P : Finset (Finset V) := Finset.univ.image tc
   have hP_card_mul : Fintype.card V = P.card * t := by
     simpa [Finset.card_univ] using hdvd_of_closed Finset.univ (fun _ _ _ _ => Finset.mem_univ _)
@@ -1224,8 +1224,8 @@ private lemma ham_of_three_twins [DecidableRel G.Adj]
   have hC_ne : ∀ C : ↥P, C.1.Nonempty := fun C => by
     obtain ⟨x, _, hx⟩ := Finset.mem_image.mp C.2
     exact ⟨x, hx ▸ htc_mem x⟩
-  have hC_adj_equiv : ∀ (C₁ C₂ : ↥P) (x₁ ∈ C₁.1) (x₂ ∈ C₁.1) (y₁ ∈ C₂.1) (y₂ ∈ C₂.1),
-      G.Adj x₁ y₁ ↔ G.Adj x₂ y₂ := by
+  have hC_adj_equiv : ∀ (C₁ C₂ : ↥P), ∀ x₁ ∈ C₁.1, ∀ x₂ ∈ C₁.1, ∀ y₁ ∈ C₂.1, ∀ y₂ ∈ C₂.1,
+      (G.Adj x₁ y₁ ↔ G.Adj x₂ y₂) := by
     intro C₁ C₂ x₁ hx₁ x₂ hx₂ y₁ hy₁ y₂ hy₂
     obtain ⟨u₁, _, hu₁⟩ := Finset.mem_image.mp C₁.2
     obtain ⟨u₂, _, hu₂⟩ := Finset.mem_image.mp C₂.2
@@ -1682,8 +1682,8 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
       (by rw [hrev_j]; exact hwj) (by rw [hrev_0, hrev_j1]; exact hkj1)
     have := hmax l' hl'c hl'nd; rw [hrev_len] at hl'len; omega
   -- Helper: if w ∈ R has a neighbor w' ∈ R (a 2-vertex path in R), bounds on idxN w
-  have hpath_R_bounds : ∀ {p : List V}, p ≠ [] → p.IsChain G.Adj → p.Nodup →
-      (∀ x ∈ p, x ∈ R) → ∀ j ∈ idxN (p.getLast ‹_›), p.length ≤ j ∧ j + p.length ≤ k := by
+  have hpath_R_bounds : ∀ {p : List V} (hpne : p ≠ []), p.IsChain G.Adj → p.Nodup →
+      (∀ x ∈ p, x ∈ R) → ∀ j ∈ idxN (p.getLast hpne), p.length ≤ j ∧ j + p.length ≤ k := by
     intro p hpne hpc hpnd hpR j hj
     have hjlt := Finset.mem_range.mp (Finset.mem_filter.mp hj).1
     have hlastR : p.getLast hpne ∈ R := hpR _ (List.getLast_mem hpne)
@@ -1944,12 +1944,12 @@ private lemma ham_of_two_mul_deg_add_four [DecidableRel G.Adj]
         by_cases hlt' : j < m
         · obtain ⟨l', hl'gt, hl'c, hl'nd⟩ := splice_path_replace hc hnd (p := [w₁, w₂]) (by simp)
             (by simp [hadj12]) (by simp [hw12])
-            (fun x hx => by simp at hx; rcases hx with rfl | rfl; exact (hmemR _).mp hw1R; exact (hmemR _).mp hw2R)
+            (fun x hx => by simp at hx; rcases hx with h | h; (rw [h]; exact (hmemR _).mp hw1R); rw [h]; exact (hmemR _).mp hw2R)
             j m hlt' hmlt (by simp; omega) (by simpa using hw1j.symm) (by simpa using hw2m)
           have := hmax l' hl'c hl'nd; omega
         · obtain ⟨l', hl'gt, hl'c, hl'nd⟩ := splice_path_replace hc hnd (p := [w₂, w₁]) (by simp)
             (by simp [hadj12.symm]) (by simp [hw12.symm])
-            (fun x hx => by simp at hx; rcases hx with rfl | rfl; exact (hmemR _).mp hw2R; exact (hmemR _).mp hw1R)
+            (fun x hx => by simp at hx; rcases hx with h | h; (rw [h]; exact (hmemR _).mp hw2R); rw [h]; exact (hmemR _).mp hw1R)
             m j (by omega) hjlt (by simp; omega) (by simpa using hw2m.symm) (by simpa using hw1j)
           have := hmax l' hl'c hl'nd; omega
       have hp1_0 := no_consec_even_hits_pair 2 (d - 1) (idxN w₁) hS1_sub (hidxN_no_consec w₁ hw1R) hS1_card 0 (by omega)
