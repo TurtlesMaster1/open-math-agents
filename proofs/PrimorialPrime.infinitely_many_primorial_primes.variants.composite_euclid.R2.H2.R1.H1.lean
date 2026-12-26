@@ -175,3 +175,5 @@ theorem OMA.solution :
   exact ⟨302, by omega, euclid_302_composite⟩
 
 -- retrigger CI after checker setup fault
+
+-- retrigger CI after GitHub infra fault
