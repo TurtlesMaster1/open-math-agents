@@ -136,9 +136,9 @@ private lemma boardOf_relabel {invR invC} (hR : isPerm5 invR = true) (hC : isPer
     (B : ℕ) :
     (boardOf (relabel invR invC B)).image (Prod.map (extPerm invR) (extPerm invC)) = boardOf B := by
   ext ⟨a, b⟩
-  simp only [Finset.mem_image, mem_boardOf, Prod.map_apply, Prod.mk.injEq, bitIdx]
+  simp only [Finset.mem_image, mem_boardOf, Prod.exists, Prod.map_apply, Prod.mk.injEq, bitIdx]
   constructor
-  · rintro ⟨⟨x, y⟩, ⟨⟨⟨hx1, hx5⟩, ⟨hy1, hy5⟩⟩, hbit⟩, ha, hb⟩
+  · rintro ⟨x, y, ⟨⟨⟨hx1, hx5⟩, ⟨hy1, hy5⟩⟩, hbit⟩, ha, hb⟩
     rw [relabel, buildBits_testBit] at hbit
     have hlt : 5 * (x - 1) + (y - 1) < 25 := by omega
     have hdiv : (5 * (x - 1) + (y - 1)) / 5 = x - 1 := by omega
@@ -155,7 +155,7 @@ private lemma boardOf_relabel {invR invC} (hR : isPerm5 invR = true) (hC : isPer
   · rintro ⟨⟨⟨ha1, ha5⟩, ⟨hb1, hb5⟩⟩, hbit⟩
     obtain ⟨r, hr, hreq⟩ := isPerm5_surj hR (show a - 1 < 5 by omega)
     obtain ⟨c, hc, hceq⟩ := isPerm5_surj hC (show b - 1 < 5 by omega)
-    refine ⟨(r + 1, c + 1), ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, ?_⟩, ?_, ?_⟩
+    refine ⟨r + 1, c + 1, ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, ?_⟩, ?_, ?_⟩
     · rw [relabel, buildBits_testBit]
       have hlt : 5 * (r + 1 - 1) + (c + 1 - 1) < 25 := by omega
       have hdiv : (5 * (r + 1 - 1) + (c + 1 - 1)) / 5 = r := by omega
@@ -172,7 +172,7 @@ private lemma boardOf_relabel {invR invC} (hR : isPerm5 invR = true) (hC : isPer
 private lemma boardOf_transBits (B : ℕ) :
     boardOf (transBits B) = (boardOf B).image Prod.swap := by
   ext ⟨a, b⟩
-  simp only [Finset.mem_image, mem_boardOf, Prod.swap_prod_mk, Prod.mk.injEq, bitIdx]
+  simp only [Finset.mem_image, mem_boardOf, Prod.exists, Prod.swap_prod_mk, Prod.mk.injEq, bitIdx]
   constructor
   · rintro ⟨⟨⟨ha1, ha5⟩, ⟨hb1, hb5⟩⟩, hbit⟩
     rw [transBits, buildBits_testBit] at hbit
@@ -180,8 +180,8 @@ private lemma boardOf_transBits (B : ℕ) :
     have hdiv : (5 * (a - 1) + (b - 1)) / 5 = a - 1 := by omega
     have hmod : (5 * (a - 1) + (b - 1)) % 5 = b - 1 := by omega
     rw [decide_eq_true hlt, Bool.true_and, hdiv, hmod] at hbit
-    exact ⟨(b, a), ⟨⟨⟨hb1, hb5⟩, ⟨ha1, ha5⟩⟩, hbit⟩, rfl, rfl⟩
-  · rintro ⟨⟨x, y⟩, ⟨⟨⟨hx1, hx5⟩, ⟨hy1, hy5⟩⟩, hbit⟩, rfl, rfl⟩
+    exact ⟨b, a, ⟨⟨⟨hb1, hb5⟩, ⟨ha1, ha5⟩⟩, hbit⟩, rfl, rfl⟩
+  · rintro ⟨x, y, ⟨⟨⟨hx1, hx5⟩, ⟨hy1, hy5⟩⟩, hbit⟩, rfl, rfl⟩
     refine ⟨⟨⟨hy1, hy5⟩, ⟨hx1, hx5⟩⟩, ?_⟩
     rw [transBits, buildBits_testBit]
     have hlt : 5 * (y - 1) + (x - 1) < 25 := by omega
@@ -256,8 +256,8 @@ private theorem grundy_of_checkTransInv {ip ipInv B : ℕ} (h : checkTransInv ip
   obtain ⟨⟨⟨⟨hip, hipInv⟩, hbi⟩, hdiag⟩, hsym⟩ := h
   set pi := perms5.getD ip (0, 1, 2, 3, 4)
   set piInv := perms5.getD ipInv (0, 1, 2, 3, 4)
-  have hpi := perm_valid hip
-  have hpiInv := perm_valid hipInv
+  have hpi : isPerm5 pi = true := perm_valid hip
+  have hpiInv : isPerm5 piInv = true := perm_valid hipInv
   have hlr : ∀ i < 5, pAt pi (pAt piInv i) = i ∧ pAt piInv (pAt pi i) = i := by
     intro i hi
     have hh := List.all_eq_true.mp hbi i (List.mem_range.mpr hi)
@@ -287,7 +287,7 @@ private theorem grundy_of_checkTransInv {ip ipInv B : ℕ} (h : checkTransInv ip
       have hlt1 := isPerm5_lt hpiInv (show b - 1 < 5 by omega)
       have hlt2 := isPerm5_lt hpi (show a - 1 < 5 by omega)
       omega
-    · rw [if_neg h1]
+    · rfl
   have hF_mem : ∀ p ∈ boardOf B, F p ∈ boardOf B := by
     intro ⟨a, b⟩ hp
     rw [mem_boardOf] at hp ⊢
@@ -370,8 +370,8 @@ private theorem grundy_of_checkEvenInv {ir ic B : ℕ} (h : checkEvenInv ir ic B
   obtain ⟨⟨⟨hir, hic⟩, hinv⟩, hsym⟩ := h
   set fr := perms5.getD ir (0, 1, 2, 3, 4)
   set fc := perms5.getD ic (0, 1, 2, 3, 4)
-  have hfr := perm_valid hir
-  have hfc := perm_valid hic
+  have hfr : isPerm5 fr = true := perm_valid hir
+  have hfc : isPerm5 fc = true := perm_valid hic
   have hff : ∀ i < 5, pAt fr (pAt fr i) = i ∧ pAt fc (pAt fc i) = i := by
     intro i hi
     have hh := List.all_eq_true.mp hinv i (List.mem_range.mpr hi)
@@ -402,7 +402,7 @@ private theorem grundy_of_checkEvenInv {ir ic B : ℕ} (h : checkEvenInv ir ic B
       have hlt1 := isPerm5_lt hfr (show a - 1 < 5 by omega)
       have hlt2 := isPerm5_lt hfc (show b - 1 < 5 by omega)
       omega
-    · rw [if_neg h1]
+    · rfl
   have hF_mem : ∀ p ∈ boardOf B, F p ∈ boardOf B := by
     intro ⟨a, b⟩ hp
     rw [mem_boardOf] at hp ⊢
