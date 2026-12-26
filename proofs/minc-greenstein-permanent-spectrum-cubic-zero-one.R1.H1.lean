@@ -651,6 +651,11 @@ private lemma findFirstEq_some_aux :
         · have hsub : k - idx = (k - (idx + 1)) + 1 := by omega
           rw [hsub]; exact h4 k (by omega) hk2
 
+private lemma findFirstEq_some (l : List ℕ) (t j : ℕ) (h : findFirstEq l t 0 = some j) :
+    j < l.length ∧ l.getD j 0 = t ∧ ∀ k < j, l.getD k 0 ≠ t := by
+  obtain ⟨_, h1, h2, h3⟩ := findFirstEq_some_aux l t 0 j h
+  exact ⟨by simpa using h1, by simpa using h2, fun k hk => by simpa using h3 k (Nat.zero_le _) hk⟩
+
 private lemma findFirstEq_none_aux :
     ∀ (l : List ℕ) (t idx : ℕ), findFirstEq l t idx = none →
       ∀ k < l.length, l.getD k 0 ≠ t
@@ -1114,7 +1119,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
       cases hdeg1_eq : isDeg1 with
       | false =>
         simp only [hdeg1_eq, Bool.false_eq_true, ↓reduceIte] at hpick
-        obtain ⟨_, _, hcd, hcmin2⟩ := findFirstEq_some_aux st.deg 2 0 cstar.val hpick
+        obtain ⟨_, hcd, hcmin2⟩ := findFirstEq_some st.deg 2 cstar.val hpick
         -- Check if st.pb is some, or if C2 at r=2/3 (in all these cases row r already has A r cstar = 1!)
         by_cases halready : A ⟨r, hr_lt⟩ cstar = 1
         · exact ⟨Equiv.refl _, fun _ _ => rfl, halready, hC2, hPb, fun h => by cases h⟩
@@ -1123,14 +1128,15 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
             cases hpb : st.pb with
             | none => rfl
             | some x =>
+              unfold PbCond at hPb
               rw [hpb] at hPb
               obtain ⟨_, c', hc'min, hc'deg, hc'A, _, _⟩ := hPb
               have hc_eq : c' = cstar := by
                 apply Fin.ext
                 by_contra hne
                 by_cases hlt : c'.val < cstar.val
-                · exact hcmin2 c'.val (Nat.zero_le _) hlt (by simpa using hc'deg)
-                · exact hc'min cstar (by omega) (by simpa using hcd)
+                · exact hcmin2 c'.val hlt hc'deg
+                · exact hc'min cstar (by omega) hcd
               subst hc_eq
               exact absurd hc'A halready
           have hnotC2 : ¬(mode = 2 ∧ r = 2) ∧ ¬(mode = 2 ∧ r = 3) := by
@@ -1150,8 +1156,8 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
                     (hR1.2.2.2.2.2.2 ⟨0, by omega⟩).mpr (Or.inl rfl)]
               have hc0 : cstar = ⟨0, by omega⟩ := by
                 apply Fin.ext
-                by_contra hne
-                exact hcmin2 0 (Nat.zero_le _) (by omega) (by simpa using hd0)
+                by_contra hne; dsimp at hne
+                exact hcmin2 0 (by omega) hd0
               subst hc0
               have : (⟨r, hr_lt⟩ : Fin n) = ⟨2, by omega⟩ := Fin.ext hr2
               rw [this] at halready
@@ -1217,33 +1223,34 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
                     (hR1.2.2.2.2.2.2 ⟨1, by omega⟩).mpr (Or.inr (Or.inl rfl)), hA21]
               have hc1 : cstar = ⟨1, by omega⟩ := by
                 apply Fin.ext
-                by_contra hne
+                by_contra hne; dsimp at hne
                 by_cases h0 : cstar.val = 0
-                · rw [h0] at hcd; simp [hd0] at hcd
-                · exact hcmin2 1 (Nat.zero_le _) (by omega) (by simpa using hd1)
+                · rw [h0, hd0] at hcd; omega
+                · exact hcmin2 1 (by omega) hd1
               subst hc1
               have : (⟨r, hr_lt⟩ : Fin n) = ⟨3, h3n⟩ := Fin.ext hr3
               rw [this] at halready
               exact halready hA31
           -- Swap some row i ≥ r with A i cstar = 1 into position r
           obtain ⟨i, hir, hAi⟩ := exists_row_ge_with_one (hA.2.2 cstar)
-            (by rw [← hDeg cstar]; simpa using (show st.deg.getD cstar.val 0 < 3 by omega))
+            (by rw [← hDeg cstar]; omega)
             (fun u => hA.1 u cstar)
           refine ⟨Equiv.swap ⟨r, hr_lt⟩ i, ?_, by simpa using hAi, ?_, ?_, fun h => by cases h⟩
           · intro u hu
             exact Equiv.swap_apply_of_ne_of_ne (fun e => by have := congrArg Fin.val e; dsimp at this; omega)
               (fun e => by have := congrArg Fin.val e; dsimp at this; omega)
-          · unfold C2Extra; simp [hnotC2.1, hnotC2.2]
-          · simp [PbCond, hpb_none]
+          · unfold C2Extra; simp only [hnotC2.1, hnotC2.2, ↓reduceIte]; trivial
+          · unfold PbCond; rw [hpb_none]
       | true =>
         simp only [hdeg1_eq, ↓reduceIte] at hpick
         obtain ⟨hno2, h1⟩ := hpick
         have hno2' := findFirstEq_none_aux st.deg 2 0 hno2
-        obtain ⟨_, _, hcd1, _⟩ := findFirstEq_some_aux st.deg 1 0 cstar.val h1
+        obtain ⟨_, hcd1, _⟩ := findFirstEq_some st.deg 1 cstar.val h1
         have hpb_none : st.pb = none := by
           cases hpb : st.pb with
           | none => rfl
           | some x =>
+            unfold PbCond at hPb
             rw [hpb] at hPb
             obtain ⟨_, c', _, hc'deg, _, _, _⟩ := hPb
             exact absurd hc'deg (hno2' c'.val (by omega))
@@ -1392,8 +1399,8 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
         have hρ_r1 : ρ ⟨r + 1, hr1_lt⟩ = w₂ := by
           simp only [ρ, Equiv.trans_apply, Equiv.swap_apply_left, w₂', Equiv.apply_symm_apply]
         refine ⟨ρ, hρ_fix, by rw [hρ_r]; exact hAw1, ?_, ?_, ?_⟩
-        · unfold C2Extra; simp [hnotC2.1, hnotC2.2]
-        · simp [PbCond, hpb_none]
+        · unfold C2Extra; simp only [hnotC2.1, hnotC2.2, ↓reduceIte]; trivial
+        · unfold PbCond; rw [hpb_none]
         · intro _
           refine ⟨hr1_lt, by rw [hρ_r1]; exact hAw2, ?_⟩
           rw [hρ_r, hρ_r1]
@@ -1636,9 +1643,9 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
             exact absurd hd0 (findFirstEq_none_aux st.deg 2 0 hpick.1 0 (by omega))
           | false =>
             simp only [hdeg1_c, Bool.false_eq_true, ↓reduceIte] at hpick
-            obtain ⟨_, _, _, hcm⟩ := findFirstEq_some_aux st.deg 2 0 cstar.val hpick
-            by_contra hne
-            exact hcm 0 (Nat.zero_le _) (by omega) (by simpa using hd0)
+            obtain ⟨_, _, hcm⟩ := findFirstEq_some st.deg 2 cstar.val hpick
+            by_contra hne; dsimp at hne
+            exact hcm 0 (by omega) hd0
         have hτ0 : τ ⟨0, by omega⟩ = ⟨0, by omega⟩ := by rw [← hc0]; exact hτ_c
         have hτ1 : τ ⟨1, by omega⟩ = ⟨1, by omega⟩ := by
           have ⟨h0, h1⟩ := hτ_entries ⟨1, by omega⟩
@@ -1668,7 +1675,8 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
             · exact Or.inr (Or.inr (Fin.ext h3.symm))
           have hA2_22 : A2 ⟨2, by omega⟩ ⟨2, by omega⟩ = 0 := by
             have hne1 : A2 ⟨2, by omega⟩ ⟨2, by omega⟩ ≠ 1 := fun h => by
-              rw [← hr_eq2] at h
+              have h22_eq : A2 ⟨2, by omega⟩ ⟨2, by omega⟩ = A2 ⟨r, hr_lt⟩ ⟨2, by omega⟩ := by rw [hr_eq2]
+              rw [h22_eq] at h
               rcases (hrow_spec ⟨2, by omega⟩).mp h with e | e | e
               · rw [hc0] at e; have := congrArg Fin.val e; dsimp at this; omega
               · exact hne2a (congrArg Fin.val e).symm
@@ -1787,12 +1795,12 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
               exact absurd hd1 (findFirstEq_none_aux st.deg 2 0 hpick.1 1 (by omega))
             | false =>
               simp only [hdeg1_c, Bool.false_eq_true, ↓reduceIte] at hpick
-              obtain ⟨_, _, hcd, hcm⟩ := findFirstEq_some_aux st.deg 2 0 cstar.val hpick
+              obtain ⟨_, hcd, hcm⟩ := findFirstEq_some st.deg 2 cstar.val hpick
               apply Fin.ext
-              by_contra hne
+              by_contra hne; dsimp at hne
               by_cases h0 : cstar.val = 0
-              · rw [h0] at hcd; simp [hd0] at hcd
-              · exact hcm 1 (Nat.zero_le _) (by omega) (by simpa using hd1)
+              · rw [h0, hd0] at hcd; omega
+              · exact hcm 1 (by omega) hd1
           have hr_eq3 : (⟨r, hr_lt⟩ : Fin n) = ⟨3, h3n⟩ := Fin.ext hr3
           refine ⟨by simp [hm2, hr3], ?_, ?_⟩
           · simp only [hm2, hr3, beq_self_eq_true, Bool.and_self, ↓reduceIte, hprev_eq, decide_eq_true_eq]
@@ -1834,15 +1842,16 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
                   · exact h (Or.inr (congrArg Fin.val e).symm)
                 have := hA2_cubic.1 ⟨3, h3n⟩ ⟨2, by omega⟩; omega
             have h33 : A2 ⟨3, h3n⟩ ⟨3, h3n⟩ = if j₁.val == 3 || j₂.val == 3 then 1 else 0 := by
+              have h33_eq : A2 ⟨3, h3n⟩ ⟨3, h3n⟩ = A2 ⟨r, hr_lt⟩ ⟨3, h3n⟩ := by rw [hr_eq3]
               by_cases h : j₁.val = 3 ∨ j₂.val = 3
               · have hc : (j₁.val == 3 || j₂.val == 3) = true := by rcases h with h | h <;> simp [h]
-                rw [hc]; simp only [↓reduceIte]; rw [← hr_eq3]
+                rw [hc]; simp only [↓reduceIte]; rw [h33_eq]
                 exact (hrow_spec ⟨3, h3n⟩).mpr (by rcases h with h | h; exact Or.inr (Or.inl (Fin.ext h.symm)); exact Or.inr (Or.inr (Fin.ext h.symm)))
               · have hc : (j₁.val == 3 || j₂.val == 3) = false := by
                   simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne]; tauto
                 rw [hc]; simp only [Bool.false_eq_true, ↓reduceIte]
                 have hne1 : A2 ⟨3, h3n⟩ ⟨3, h3n⟩ ≠ 1 := fun hm => by
-                  rw [← hr_eq3] at hm
+                  rw [h33_eq] at hm
                   rcases (hrow_spec ⟨3, h3n⟩).mp hm with e | e | e
                   · rw [hc1] at e; have := congrArg Fin.val e; dsimp at this; omega
                   · exact h (Or.inl (congrArg Fin.val e).symm)
@@ -1851,7 +1860,9 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
             have hA2_32 : A2 ⟨3, h3n⟩ ⟨2, by omega⟩ = A1 ⟨3, h3n⟩ ⟨2, by omega⟩ := by dsimp [A2]; rw [hτ2]
             have hA2_33 : A2 ⟨3, h3n⟩ ⟨3, h3n⟩ = A1 ⟨3, h3n⟩ ⟨3, h3n⟩ := by dsimp [A2]; rw [hτ3]
             omega
-          · unfold C2Extra; simp [hm2, hr3]
+          · unfold C2Extra
+            simp only [show ¬(mode = 2 ∧ r + 1 = 2) by omega, show ¬(mode = 2 ∧ r + 1 = 3) by omega, ↓reduceIte]
+            trivial
         · refine ⟨?_, ?_, ?_⟩
           · have : (mode == 2 && r == 2) = false := by
               simp only [Bool.and_eq_false_iff, beq_eq_false_iff_ne]; tauto
@@ -1862,7 +1873,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
           · unfold C2Extra
             have h1 : ¬(mode = 2 ∧ r + 1 = 2) := by omega
             have h2 : ¬(mode = 2 ∧ r + 1 = 3) := by omega
-            simp [h1, h2]
+            simp only [h1, h2, ↓reduceIte]; trivial
     -- Pair-bound check
     have hpb_ok : (match st.pb with
         | none => true
@@ -1876,6 +1887,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
       | none => rfl
       | some x =>
         rcases x with ⟨ph, slo, shi⟩
+        unfold PbCond at hPb_ρ
         rw [hpb] at hPb_ρ
         obtain ⟨_, c', hc'min, hc'deg, hc'A, hc'ord, hc'inv⟩ := hPb_ρ
         have hc_eq : c' = cstar := by
@@ -1885,12 +1897,12 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
             exact absurd hc'deg (findFirstEq_none_aux st.deg 2 0 hpick.1 c'.val (by omega))
           | false =>
             simp only [hdeg1_c, Bool.false_eq_true, ↓reduceIte] at hpick
-            obtain ⟨_, _, hcd, hcmin2⟩ := findFirstEq_some_aux st.deg 2 0 cstar.val hpick
+            obtain ⟨_, hcd, hcmin2⟩ := findFirstEq_some st.deg 2 cstar.val hpick
             apply Fin.ext
             by_contra hne
             by_cases hlt : c'.val < cstar.val
-            · exact hcmin2 c'.val (Nat.zero_le _) hlt (by simpa using hc'deg)
-            · exact hc'min cstar (by omega) (by simpa using hcd)
+            · exact hcmin2 c'.val hlt hc'deg
+            · exact hc'min cstar (by omega) hcd
         subst hc_eq
         have h1_eq : ph.getD (τ j₁).val 0 = ph.getD j₁.val 0 := hc'inv (τ j₁) j₁ (hτ_hist j₁)
         have h2_eq : ph.getD (τ j₂).val 0 = ph.getD j₂.val 0 := hc'inv (τ j₂) j₂ (hτ_hist j₂)
