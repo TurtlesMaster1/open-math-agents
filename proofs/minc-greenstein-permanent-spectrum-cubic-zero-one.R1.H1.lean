@@ -81,7 +81,7 @@ private lemma sum_pow_two_range (n : ℕ) : (∑ u ∈ range n, (2 : ℕ) ^ u) =
   | zero => simp
   | succ k ih =>
     rw [sum_range_succ, ih, pow_succ]
-    have : 1 ≤ 2 ^ k := Nat.one_le_two_pow
+    have : 1 ≤ 2 ^ k := Nat.one_le_pow k 2 (by decide)
     omega
 
 private lemma no_carry_n (n : ℕ) {α : Type} [DecidableEq α] (s : Finset α) (f : α → ℕ)
@@ -94,7 +94,7 @@ private lemma no_carry_n (n : ℕ) {α : Type} [DecidableEq α] (s : Finset α) 
       have le : 2 ^ (f i) ≤ ∑ u ∈ s, 2 ^ (f u) :=
         single_le_sum (f := fun u => (2 : ℕ) ^ (f u)) (fun _ _ => Nat.zero_le _) mem
       rw [eq] at le
-      have h1 : 1 ≤ 2 ^ n := Nat.one_le_two_pow
+      have h1 : 1 ≤ 2 ^ n := Nat.one_le_pow n 2 (by decide)
       exact mem_range.mpr ((Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp (by omega))
     have full : s.image f = range n := by
       by_contra h
@@ -355,7 +355,7 @@ private lemma exists_perm_of_inj {n : ℕ} :
     have hu : k ≤ u.val := by
       by_contra hlt
       have heq := hσ₀ ⟨u.val, by omega⟩
-      have hu_eq : (⟨u.val, lt_of_lt_of_le (by omega) (by omega)⟩ : Fin n) = u := Fin.ext rfl
+      have hu_eq : (⟨u.val, lt_of_lt_of_le (show u.val < k by omega) (show k ≤ n by omega)⟩ : Fin n) = u := Fin.ext rfl
       rw [hu_eq, Equiv.apply_symm_apply] at heq
       have hinj := hf heq
       have : (⟨u.val, by omega⟩ : Fin (k + 1)).val = k := congrArg Fin.val hinj
@@ -1014,33 +1014,37 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
           (∀ j : Fin n, st.hist.getD j.val 0 = st.hist.getD cstar.val 0 → cstar.val ≤ j.val) := by
       cases h2 : findFirstEq st.deg 2 0 with
       | some c =>
-        obtain ⟨_, hcl, hcd, hcmin⟩ := findFirstEq_some_aux st.deg 2 0 c h2
+        obtain ⟨hcl, hcd, hcmin⟩ := findFirstEq_some st.deg 2 c h2
         have hcn : c < n := by omega
         refine ⟨⟨c, hcn⟩, false, h2, fun j hj => ?_⟩
-        by_contra hlt
+        by_contra hlt; dsimp at hlt
         have hdj : st.deg.getD j.val 0 = 2 := by
-          have hent := hist_eq_imp_entries_eq (le_of_lt hr_lt) hA.1 (by rw [← hHist j, ← hHist ⟨c, hcn⟩, hj])
-          rw [hDeg j, hDeg ⟨c, hcn⟩] at *
+          have hent := hist_eq_imp_entries_eq (le_of_lt hr_lt) hA.1 (j₁ := j) (j₂ := ⟨c, hcn⟩)
+            (by rw [← hHist j, ← hHist ⟨c, hcn⟩, hj])
+          rw [hDeg j]
+          rw [hDeg ⟨c, hcn⟩] at hcd
           have heq : (∑ i : Fin n, if i.val < r then A i j else 0) =
               ∑ i : Fin n, if i.val < r then A i ⟨c, hcn⟩ else 0 :=
             sum_congr rfl fun i _ => by split_ifs with hi; exact hent i hi; rfl
-          rw [heq]; simpa using hcd
-        exact hcmin j.val (Nat.zero_le _) (by omega) (by simpa using hdj)
+          rw [heq]; exact hcd
+        exact hcmin j.val (by omega) hdj
       | none =>
         cases h1 : findFirstEq st.deg 1 0 with
         | some c =>
-          obtain ⟨_, hcl, hcd, hcmin⟩ := findFirstEq_some_aux st.deg 1 0 c h1
+          obtain ⟨hcl, hcd, hcmin⟩ := findFirstEq_some st.deg 1 c h1
           have hcn : c < n := by omega
           refine ⟨⟨c, hcn⟩, true, ⟨h2, h1⟩, fun j hj => ?_⟩
-          by_contra hlt
+          by_contra hlt; dsimp at hlt
           have hdj : st.deg.getD j.val 0 = 1 := by
-            have hent := hist_eq_imp_entries_eq (le_of_lt hr_lt) hA.1 (by rw [← hHist j, ← hHist ⟨c, hcn⟩, hj])
-            rw [hDeg j, hDeg ⟨c, hcn⟩] at *
+            have hent := hist_eq_imp_entries_eq (le_of_lt hr_lt) hA.1 (j₁ := j) (j₂ := ⟨c, hcn⟩)
+              (by rw [← hHist j, ← hHist ⟨c, hcn⟩, hj])
+            rw [hDeg j]
+            rw [hDeg ⟨c, hcn⟩] at hcd
             have heq : (∑ i : Fin n, if i.val < r then A i j else 0) =
                 ∑ i : Fin n, if i.val < r then A i ⟨c, hcn⟩ else 0 :=
               sum_congr rfl fun i _ => by split_ifs with hi; exact hent i hi; rfl
-            rw [heq]; simpa using hcd
-          exact hcmin j.val (Nat.zero_le _) (by omega) (by simpa using hdj)
+            rw [heq]; exact hcd
+          exact hcmin j.val (by omega) hdj
         | none =>
           -- Disconnected! Contradicts NoCut A!
           exfalso
@@ -1182,7 +1186,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
                   rw [hpair, hc0] at hs
                   have hz : ∑ i ∈ univ \ ({⟨0, by omega⟩, ⟨1, by omega⟩, ⟨2, by omega⟩} : Finset (Fin n)), A i ⟨0, by omega⟩ = 0 := by omega
                   intro i hi
-                  exact (sum_eq_zero_iff_of_nonneg (fun _ _ => Nat.zero_le _)).mp hz i (by simp [Fin.ext_iff]; omega)
+                  exact (sum_eq_zero_iff_of_nonneg (fun _ _ => Nat.zero_le _)).mp hz i (by simp only [mem_sdiff, mem_univ, true_and, mem_insert, mem_singleton, Fin.ext_iff, not_or]; exact ⟨by omega, by omega, by omega⟩)
                 have hcol1 : ∀ i : Fin n, 3 ≤ i.val → A i ⟨1, by omega⟩ = 0 := by
                   have hc1 := hA.2.2 ⟨1, by omega⟩
                   have hsub : ({⟨0, by omega⟩, ⟨1, by omega⟩, ⟨2, by omega⟩} : Finset (Fin n)) ⊆ univ := subset_univ _
@@ -1194,7 +1198,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
                   rw [hpair, hc1] at hs
                   have hz : ∑ i ∈ univ \ ({⟨0, by omega⟩, ⟨1, by omega⟩, ⟨2, by omega⟩} : Finset (Fin n)), A i ⟨1, by omega⟩ = 0 := by omega
                   intro i hi
-                  exact (sum_eq_zero_iff_of_nonneg (fun _ _ => Nat.zero_le _)).mp hz i (by simp [Fin.ext_iff]; omega)
+                  exact (sum_eq_zero_iff_of_nonneg (fun _ _ => Nat.zero_le _)).mp hz i (by simp only [mem_sdiff, mem_univ, true_and, mem_insert, mem_singleton, Fin.ext_iff, not_or]; exact ⟨by omega, by omega, by omega⟩)
                 unfold ModeCond at hmc
                 simp only [hm2, ↓reduceIte] at hmc
                 obtain ⟨i, hi⟩ := hmc.2 ⟨0, by omega⟩ ⟨1, by omega⟩ (by intro e; have := congrArg Fin.val e; dsimp at this; omega)
@@ -1287,7 +1291,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
                 rw [hpair, hc0] at hs
                 have hz : ∑ i ∈ univ \ ({⟨0, by omega⟩, ⟨1, by omega⟩, ⟨2, by omega⟩} : Finset (Fin n)), A i ⟨0, by omega⟩ = 0 := by omega
                 intro i hi
-                exact (sum_eq_zero_iff_of_nonneg (fun _ _ => Nat.zero_le _)).mp hz i (by simp [Fin.ext_iff]; omega)
+                exact (sum_eq_zero_iff_of_nonneg (fun _ _ => Nat.zero_le _)).mp hz i (by simp only [mem_sdiff, mem_univ, true_and, mem_insert, mem_singleton, Fin.ext_iff, not_or]; exact ⟨by omega, by omega, by omega⟩)
               have hcol1 : ∀ i : Fin n, 3 ≤ i.val → A i ⟨1, by omega⟩ = 0 := by
                 have hc1 := hA.2.2 ⟨1, by omega⟩
                 have hs := Finset.sum_sdiff (subset_univ ({⟨0, by omega⟩, ⟨1, by omega⟩, ⟨2, by omega⟩} : Finset (Fin n)))
@@ -1299,7 +1303,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
                 rw [hpair, hc1] at hs
                 have hz : ∑ i ∈ univ \ ({⟨0, by omega⟩, ⟨1, by omega⟩, ⟨2, by omega⟩} : Finset (Fin n)), A i ⟨1, by omega⟩ = 0 := by omega
                 intro i hi
-                exact (sum_eq_zero_iff_of_nonneg (fun _ _ => Nat.zero_le _)).mp hz i (by simp [Fin.ext_iff]; omega)
+                exact (sum_eq_zero_iff_of_nonneg (fun _ _ => Nat.zero_le _)).mp hz i (by simp only [mem_sdiff, mem_univ, true_and, mem_insert, mem_singleton, Fin.ext_iff, not_or]; exact ⟨by omega, by omega, by omega⟩)
               unfold ModeCond at hmc; simp only [hm2, ↓reduceIte] at hmc
               obtain ⟨i, hi⟩ := hmc.2 ⟨0, by omega⟩ ⟨1, by omega⟩ (by intro e; have := congrArg Fin.val e; dsimp at this; omega)
               by_cases hi3 : i.val < 3
@@ -1757,7 +1761,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
                 rw [hpair, hc0] at hs
                 have hz : ∑ i ∈ univ \ ({⟨0, by omega⟩, ⟨1, by omega⟩, ⟨2, by omega⟩} : Finset (Fin n)), A1 i ⟨0, by omega⟩ = 0 := by omega
                 intro i hi
-                exact (sum_eq_zero_iff_of_nonneg (fun _ _ => Nat.zero_le _)).mp hz i (by simp [Fin.ext_iff]; omega)
+                exact (sum_eq_zero_iff_of_nonneg (fun _ _ => Nat.zero_le _)).mp hz i (by simp only [mem_sdiff, mem_univ, true_and, mem_insert, mem_singleton, Fin.ext_iff, not_or]; exact ⟨by omega, by omega, by omega⟩)
               have hcol1 : ∀ i : Fin n, 3 ≤ i.val → A1 i ⟨1, by omega⟩ = 0 := by
                 have hc1' := hA1_cubic.2.2 ⟨1, by omega⟩
                 have hs := Finset.sum_sdiff (subset_univ ({⟨0, by omega⟩, ⟨1, by omega⟩, ⟨2, by omega⟩} : Finset (Fin n)))
@@ -1769,7 +1773,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
                 rw [hpair, hc1'] at hs
                 have hz : ∑ i ∈ univ \ ({⟨0, by omega⟩, ⟨1, by omega⟩, ⟨2, by omega⟩} : Finset (Fin n)), A1 i ⟨1, by omega⟩ = 0 := by omega
                 intro i hi
-                exact (sum_eq_zero_iff_of_nonneg (fun _ _ => Nat.zero_le _)).mp hz i (by simp [Fin.ext_iff]; omega)
+                exact (sum_eq_zero_iff_of_nonneg (fun _ _ => Nat.zero_le _)).mp hz i (by simp only [mem_sdiff, mem_univ, true_and, mem_insert, mem_singleton, Fin.ext_iff, not_or]; exact ⟨by omega, by omega, by omega⟩)
               unfold ModeCond at hA1_mc; simp only [hm2, ↓reduceIte] at hA1_mc
               obtain ⟨i, hi⟩ := hA1_mc.2 ⟨0, by omega⟩ ⟨1, by omega⟩ (by intro e; have := congrArg Fin.val e; dsimp at this; omega)
               by_cases hi3 : i.val < 3
@@ -2027,7 +2031,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
         · by_cases hdk3 : nd.getD k 0 = 3
           · right
             intro hheq
-            have hent := hist_eq_imp_entries_eq (by omega : r + 1 ≤ n) hA2_cubic.1
+            have hent := hist_eq_imp_entries_eq (by omega : r + 1 ≤ n) hA2_cubic.1 (j₁ := ⟨k, hkn⟩) (j₂ := ⟨j, hjn⟩)
               (by rw [← hnh_eq ⟨k, hkn⟩, ← hnh_eq ⟨j, hjn⟩, hheq])
             have hzero (u : Fin n) (hdu : nd.getD u.val 0 = 3) : ∀ i : Fin n, r + 1 ≤ i.val → A2 i u = 0 := by
               have hcol := hA2_cubic.2.2 u
@@ -2085,8 +2089,9 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
       refine ⟨j₂.val, List.mem_range'.mpr ⟨j₂.val - (j₁.val + 1), by omega, by omega⟩, ?_⟩
       have hpair_ok : pairOk n mode r (rem + 1) cstar.val st j₁.val j₂.val = true := by
         unfold pairOk
-        simp only [Bool.and_eq_true, bne_iff_ne, decide_eq_true_eq]
-        exact ⟨⟨⟨⟨⟨⟨⟨hj2_ne_c, hj2_deg⟩, hj2_first⟩, hforced_ok⟩, hC2_checks.1⟩, hC2_checks.2.1⟩, hpb_ok⟩, hov_ok⟩
+        rw [hj2_first, hforced_ok, hC2_checks.1, hC2_checks.2.1, hpb_ok, hov_ok]
+        simp only [Bool.and_true, Bool.and_eq_true, bne_iff_ne, decide_eq_true_eq]
+        exact ⟨hj2_ne_c, hj2_deg⟩
       rw [hpair_ok]
       simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
       have hnd_guard : (decide (mode ≤ 2) && !noDupCol n nh nd cstar.val j₁.val j₂.val) = false := by
@@ -2104,7 +2109,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
       · intro t ht
         simp only [st', List.mem_cons] at ht
         rcases ht with rfl | ht
-        · refine ⟨⟨r, hr_lt⟩, by omega, cstar.isLt, j₁.isLt, j₂.isLt, hj1_ne_c.symm, hj2_ne_c.symm, by omega, fun j => ?_⟩
+        · refine ⟨⟨r, hr_lt⟩, by dsimp; omega, cstar.isLt, j₁.isLt, j₂.isLt, hj1_ne_c.symm, hj2_ne_c.symm, by dsimp; omega, fun j => ?_⟩
           rw [hrow_spec j]; simp [Fin.ext_iff]
         · obtain ⟨i, hir, htr⟩ := hPrev t ht
           exact ⟨i, by omega, htr.1, htr.2.1, htr.2.2.1, htr.2.2.2.1, htr.2.2.2.2.1, htr.2.2.2.2.2.1,
@@ -2129,19 +2134,18 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
           simp only [hdeg1_c, ↓reduceIte] at hpick
           obtain ⟨hno2, h1⟩ := hpick
           have hno2' := findFirstEq_none_aux st.deg 2 0 hno2
-          obtain ⟨_, _, hcd1, hcmin1⟩ := findFirstEq_some_aux st.deg 1 0 cstar.val h1
+          obtain ⟨_, hcd1, hcmin1⟩ := findFirstEq_some st.deg 1 cstar.val h1
           refine ⟨hr1_lt, cstar, ?_, ?_, ?_, ?_, ?_⟩
           · intro j hjlt
             rw [getD_inc3 st.deg cstar.val j₁.val j₂.val j.val (by omega) (by omega) (by omega)
                   hj1_ne_c.symm hj2_ne_c.symm (by omega)]
             have hne2 := hno2' j.val (by omega)
-            have hne1 := hcmin1 j.val (Nat.zero_le _) hjlt
-            simp only [Nat.sub_zero] at hne1
+            have hne1 := hcmin1 j.val hjlt
             split_ifs <;> omega
           · rw [getD_inc3 st.deg cstar.val j₁.val j₂.val cstar.val (by omega) (by omega) (by omega)
                   hj1_ne_c.symm hj2_ne_c.symm (by omega)]
             simp only [true_or, ↓reduceIte]
-            simpa using hcd1
+            omega
           · dsimp only [A2]; rw [hτ_c]; exact hAr1c
           · intro a b hac hbc hab hAa hAb
             have hτj1_c : τ j₁ ≠ cstar := fun e => hj1c (τ.injective (e.trans hτ_c.symm))
@@ -2155,7 +2159,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
               hτa_c hτb_c hτab hAa hAb
             simpa only [hτ_hist j₁, hτ_hist j₂, hτ_hist a, hτ_hist b] using hord
           · intro u v hnh_uv
-            have hent := hist_eq_imp_entries_eq (by omega : r + 1 ≤ n) hA2_cubic.1
+            have hent := hist_eq_imp_entries_eq (by omega : r + 1 ≤ n) hA2_cubic.1 (j₁ := u) (j₂ := v)
               (by rw [← hnh_eq u, ← hnh_eq v, hnh_uv])
             rw [hHist u, hHist v]
             refine sum_congr rfl fun i _ => ?_
@@ -2253,7 +2257,7 @@ private lemma matches_mkInit_step {n r : ℕ} (hr : r < n) {A : Fin n → Fin n 
   · intro t ht
     simp only [List.mem_cons] at ht
     rcases ht with rfl | ht
-    · exact ⟨⟨r, hr⟩, by omega, ha, hb, hc, hab, hac, hbc, hsp⟩
+    · exact ⟨⟨r, hr⟩, by dsimp; omega, ha, hb, hc, hab, hac, hbc, hsp⟩
     · obtain ⟨i, hi, hti⟩ := hPrev t ht
       exact ⟨i, by omega, hti⟩
   · rw [stepKronecker_eq, hP]
@@ -2300,7 +2304,7 @@ private lemma matches_initC2 {n : ℕ} (hn4 : 4 ≤ n) {A : Fin n → Fin n → 
   have m2 := matches_mkInit_step (by omega : 1 < n) hA _ 0 1 3 h1 m1.1 m1.2.1 m1.2.2.1 m1.2.2.2.1 m1.2.2.2.2.1 m1.2.2.2.2.2
   refine ⟨m2.1, m2.2.1, m2.2.2.1, m2.2.2.2.1, m2.2.2.2.2.1, m2.2.2.2.2.2, ?_, by trivial⟩
   unfold C2Extra
-  simp only [and_self, ↓reduceIte]
+  simp only [eq_self_iff_true, and_self, ↓reduceIte]
   exact ⟨by omega, h0, h1, hA20, hA31, hno3, hov⟩
 
 private lemma matches_initC1 {n : ℕ} (hn7 : 7 ≤ n) {A : Fin n → Fin n → ℕ} (hA : IsCubic A)
@@ -2489,7 +2493,7 @@ private lemma connected_case_reduction {n : ℕ} (hn3 : 3 ≤ n) (hn10 : n ≤ 1
         have hS : ({⟨0, by omega⟩, ⟨1, by omega⟩, r₀} : Finset (Fin n)) ⊆ univ := subset_univ _
         have hs := Finset.sum_sdiff hS (f := fun i => B0 i c)
         have h3 : ∑ i ∈ ({⟨0, by omega⟩, ⟨1, by omega⟩, r₀} : Finset (Fin n)), B0 i c = 3 := by
-          rw [sum_insert (by simp [Fin.ext_iff]; omega), sum_pair (by intro e; have := congrArg Fin.val e; dsimp at this; omega), h0, h1, hr]
+          rw [sum_insert (by simp only [mem_insert, mem_singleton, Fin.ext_iff, not_or]; exact ⟨by omega, by omega⟩), sum_pair (by intro e; have := congrArg Fin.val e; dsimp at this; omega), h0, h1, hr]
         rw [h3, hB0.2.2 c] at hs
         have hz : ∑ i ∈ univ \ ({⟨0, by omega⟩, ⟨1, by omega⟩, r₀} : Finset (Fin n)), B0 i c = 0 := by omega
         intro i hi0 hi1 hir
