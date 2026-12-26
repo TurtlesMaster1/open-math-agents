@@ -359,13 +359,13 @@ private lemma exists_perm_of_inj {n : ℕ} :
       rw [hu_eq, Equiv.apply_symm_apply] at heq
       have hinj := hf heq
       have : (⟨u.val, by omega⟩ : Fin (k + 1)).val = k := congrArg Fin.val hinj
-      dsimp at this; omega
+      (try dsimp at this); omega
     refine ⟨(Equiv.swap ⟨k, by omega⟩ u).trans σ₀, fun i => ?_⟩
     by_cases hi : i.val < k
     · have hne1 : (⟨i.val, lt_of_lt_of_le i.isLt hk⟩ : Fin n) ≠ ⟨k, by omega⟩ := by
-        intro h; have := congrArg Fin.val h; dsimp at this; omega
+        intro h; have := congrArg Fin.val h; (try dsimp at this); omega
       have hne2 : (⟨i.val, lt_of_lt_of_le i.isLt hk⟩ : Fin n) ≠ u := by
-        intro h; have := congrArg Fin.val h; dsimp at this; omega
+        intro h; have := congrArg Fin.val h; (try dsimp at this); omega
       simp only [Equiv.trans_apply, Equiv.swap_apply_of_ne_of_ne hne1 hne2]
       exact hσ₀ ⟨i.val, hi⟩
     · have hik : i = ⟨k, Nat.lt_succ_self k⟩ := Fin.ext (by omega)
@@ -1155,7 +1155,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
                     A ⟨0, by omega⟩ ⟨0, by omega⟩ + A ⟨1, by omega⟩ ⟨0, by omega⟩ := by
                   have hflt : univ.filter (fun i : Fin n => i.val < r) = {⟨0, by omega⟩, ⟨1, by omega⟩} := by
                     ext i; simp only [mem_filter, mem_univ, true_and, mem_insert, mem_singleton, Fin.ext_iff]; omega
-                  rw [← sum_filter, hflt, sum_pair (by intro h; have := congrArg Fin.val h; dsimp at this; omega)]
+                  rw [← sum_filter, hflt, sum_pair (by intro h; have := congrArg Fin.val h; (try dsimp at this); omega)]
                 rw [hsplit, (hR0.2.2.2.2.2.2 ⟨0, by omega⟩).mpr (Or.inl rfl),
                     (hR1.2.2.2.2.2.2 ⟨0, by omega⟩).mpr (Or.inl rfl)]
               have hc0 : cstar = ⟨0, by omega⟩ := by
@@ -1201,7 +1201,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
                   exact (sum_eq_zero_iff_of_nonneg (fun _ _ => Nat.zero_le _)).mp hz i (by simp only [mem_sdiff, mem_univ, true_and, mem_insert, mem_singleton, Fin.ext_iff, not_or]; exact ⟨by omega, by omega, by omega⟩)
                 unfold ModeCond at hmc
                 simp only [hm2, ↓reduceIte] at hmc
-                obtain ⟨i, hi⟩ := hmc.2 ⟨0, by omega⟩ ⟨1, by omega⟩ (by intro e; have := congrArg Fin.val e; dsimp at this; omega)
+                obtain ⟨i, hi⟩ := hmc.2 ⟨0, by omega⟩ ⟨1, by omega⟩ (by intro e; have := congrArg Fin.val e; (try dsimp at this); omega)
                 by_cases hi3 : i.val < 3
                 · have : i = ⟨0, by omega⟩ ∨ i = ⟨1, by omega⟩ ∨ i = ⟨2, by omega⟩ := by
                     simp only [Fin.ext_iff]; omega
@@ -1241,8 +1241,8 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
             (fun u => hA.1 u cstar)
           refine ⟨Equiv.swap ⟨r, hr_lt⟩ i, ?_, by simpa using hAi, ?_, ?_, fun h => by cases h⟩
           · intro u hu
-            exact Equiv.swap_apply_of_ne_of_ne (fun e => by have := congrArg Fin.val e; dsimp at this; omega)
-              (fun e => by have := congrArg Fin.val e; dsimp at this; omega)
+            exact Equiv.swap_apply_of_ne_of_ne (fun e => by have := congrArg Fin.val e; (try dsimp at this); omega)
+              (fun e => by have := congrArg Fin.val e; (try dsimp at this); omega)
           · unfold C2Extra; simp only [hnotC2.1, hnotC2.2, ↓reduceIte]; trivial
           · unfold PbCond; rw [hpb_none]
       | true =>
@@ -1268,7 +1268,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
               rw [hDeg ⟨0, by omega⟩, ← sum_filter]
               have hflt : univ.filter (fun i : Fin n => i.val < r) = {⟨0, by omega⟩, ⟨1, by omega⟩} := by
                 ext i; simp only [mem_filter, mem_univ, true_and, mem_insert, mem_singleton, Fin.ext_iff]; omega
-              rw [hflt, sum_pair (by intro h; have := congrArg Fin.val h; dsimp at this; omega),
+              rw [hflt, sum_pair (by intro h; have := congrArg Fin.val h; (try dsimp at this); omega),
                   (hR0.2.2.2.2.2.2 ⟨0, by omega⟩).mpr (Or.inl rfl),
                   (hR1.2.2.2.2.2.2 ⟨0, by omega⟩).mpr (Or.inl rfl)]
             exact hno2' 0 (by omega) hd0
@@ -1305,7 +1305,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
                 intro i hi
                 exact (sum_eq_zero_iff_of_nonneg (fun _ _ => Nat.zero_le _)).mp hz i (by simp only [mem_sdiff, mem_univ, true_and, mem_insert, mem_singleton, Fin.ext_iff, not_or]; exact ⟨by omega, by omega, by omega⟩)
               unfold ModeCond at hmc; simp only [hm2, ↓reduceIte] at hmc
-              obtain ⟨i, hi⟩ := hmc.2 ⟨0, by omega⟩ ⟨1, by omega⟩ (by intro e; have := congrArg Fin.val e; dsimp at this; omega)
+              obtain ⟨i, hi⟩ := hmc.2 ⟨0, by omega⟩ ⟨1, by omega⟩ (by intro e; have := congrArg Fin.val e; (try dsimp at this); omega)
               by_cases hi3 : i.val < 3
               · have : i = ⟨0, by omega⟩ ∨ i = ⟨1, by omega⟩ ∨ i = ⟨2, by omega⟩ := by simp only [Fin.ext_iff]; omega
                 rcases this with rfl | rfl | rfl
@@ -1373,8 +1373,8 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
         -- Build ρ fixing < r with ρ r = w₁ and ρ (r + 1) = w₂
         let ρ₁ := Equiv.swap ⟨r, hr_lt⟩ w₁
         have hρ1_fix : ∀ u : Fin n, u.val < r → ρ₁ u = u := fun u hu =>
-          Equiv.swap_apply_of_ne_of_ne (fun e => by have := congrArg Fin.val e; dsimp at this; omega)
-            (fun e => by have := congrArg Fin.val e; dsimp at this; omega)
+          Equiv.swap_apply_of_ne_of_ne (fun e => by have := congrArg Fin.val e; (try dsimp at this); omega)
+            (fun e => by have := congrArg Fin.val e; (try dsimp at this); omega)
         let w₂' := ρ₁.symm w₂
         have hw2'_ge : r + 1 ≤ w₂'.val := by
           have hne_r : w₂' ≠ ⟨r, hr_lt⟩ := by
@@ -1392,13 +1392,13 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
         let ρ := (Equiv.swap ⟨r + 1, hr1_lt⟩ w₂').trans ρ₁
         have hρ_fix : ∀ u : Fin n, u.val < r → ρ u = u := fun u hu => by
           simp only [ρ, Equiv.trans_apply]
-          rw [Equiv.swap_apply_of_ne_of_ne (fun e => by have := congrArg Fin.val e; dsimp at this; omega)
-                (fun e => by have := congrArg Fin.val e; dsimp at this; omega)]
+          rw [Equiv.swap_apply_of_ne_of_ne (fun e => by have := congrArg Fin.val e; (try dsimp at this); omega)
+                (fun e => by have := congrArg Fin.val e; (try dsimp at this); omega)]
           exact hρ1_fix u hu
         have hρ_r : ρ ⟨r, hr_lt⟩ = w₁ := by
           simp only [ρ, Equiv.trans_apply]
-          rw [Equiv.swap_apply_of_ne_of_ne (fun e => by have := congrArg Fin.val e; dsimp at this; omega)
-                (fun e => by have := congrArg Fin.val e; dsimp at this; omega)]
+          rw [Equiv.swap_apply_of_ne_of_ne (fun e => by have := congrArg Fin.val e; (try dsimp at this); omega)
+                (fun e => by have := congrArg Fin.val e; (try dsimp at this); omega)]
           simp [ρ₁]
         have hρ_r1 : ρ ⟨r + 1, hr1_lt⟩ = w₂ := by
           simp only [ρ, Equiv.trans_apply, Equiv.swap_apply_left, w₂', Equiv.apply_symm_apply]
@@ -1492,8 +1492,8 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
         have hA2k : A2 ⟨r, hr_lt⟩ ⟨k, hkn⟩ = 1 := (mem_filter.mp hmem).2
         rcases (hrow_spec ⟨k, hkn⟩).mp hA2k with h | h | h
         · exact hkc (congrArg Fin.val h)
-        · have := congrArg Fin.val h; dsimp at this; omega
-        · have := congrArg Fin.val h; dsimp at this; omega
+        · have := congrArg Fin.val h; (try dsimp at this); omega
+        · have := congrArg Fin.val h; (try dsimp at this); omega
     have hj2_first : (List.range j₂.val).all
         (fun k => k == cstar.val || k == j₁.val || st.hist.getD k 0 != st.hist.getD j₂.val 0) = true := by
       rw [List.all_eq_true]
@@ -1512,7 +1512,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
           rcases (hrow_spec ⟨k, hkn⟩).mp hA2k with h | h | h
           · exact hkc (congrArg Fin.val h)
           · exact hkj1 (congrArg Fin.val h)
-          · have := congrArg Fin.val h; dsimp at this; omega
+          · have := congrArg Fin.val h; (try dsimp at this); omega
     -- Forced-columns check
     have hforced_ok : (List.range n).all
         (fun k => k == cstar.val || k == j₁.val || k == j₂.val || 3 - st.deg.getD k 0 != rem + 1) = true := by
@@ -1637,7 +1637,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
             rw [hDeg ⟨0, by omega⟩, ← sum_filter]
             have hflt : univ.filter (fun i : Fin n => i.val < r) = {⟨0, by omega⟩, ⟨1, by omega⟩} := by
               ext i; simp only [mem_filter, mem_univ, true_and, mem_insert, mem_singleton, Fin.ext_iff]; omega
-            rw [hflt, sum_pair (by intro h; have := congrArg Fin.val h; dsimp at this; omega)]
+            rw [hflt, sum_pair (by intro h; have := congrArg Fin.val h; (try dsimp at this); omega)]
             rw [← hA1_lt ⟨0, by omega⟩ (by omega) _, ← hA1_lt ⟨1, by omega⟩ (by omega) _,
                 (hR0.2.2.2.2.2.2 ⟨0, by omega⟩).mpr (Or.inl rfl),
                 (hR1.2.2.2.2.2.2 ⟨0, by omega⟩).mpr (Or.inl rfl)]
@@ -1658,7 +1658,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
           rcases (hR0.2.2.2.2.2.2 (τ ⟨1, by omega⟩)).mp h0 with e | e | e
           · have h01 : τ ⟨1, by omega⟩ = τ ⟨0, by omega⟩ := by rw [hτ0]; exact Fin.ext e
             have := τ.injective h01
-            have := congrArg Fin.val this; dsimp at this; omega
+            have := congrArg Fin.val this; (try dsimp at this); omega
           · exact Fin.ext e
           · have : A1 ⟨1, by omega⟩ (τ ⟨1, by omega⟩) = 0 := by
               have hne1 : A1 ⟨1, by omega⟩ (τ ⟨1, by omega⟩) ≠ 1 := fun h => by
@@ -1682,7 +1682,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
               have h22_eq : A2 ⟨2, by omega⟩ ⟨2, by omega⟩ = A2 ⟨r, hr_lt⟩ ⟨2, by omega⟩ := by rw [hr_eq2]
               rw [h22_eq] at h
               rcases (hrow_spec ⟨2, by omega⟩).mp h with e | e | e
-              · rw [hc0] at e; have := congrArg Fin.val e; dsimp at this; omega
+              · rw [hc0] at e; have := congrArg Fin.val e; (try dsimp at this); omega
               · exact hne2a (congrArg Fin.val e).symm
               · exact hne2b (congrArg Fin.val e).symm
             have := hA2_cubic.1 ⟨2, by omega⟩ ⟨2, by omega⟩; omega
@@ -1775,7 +1775,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
                 intro i hi
                 exact (sum_eq_zero_iff_of_nonneg (fun _ _ => Nat.zero_le _)).mp hz i (by simp only [mem_sdiff, mem_univ, true_and, mem_insert, mem_singleton, Fin.ext_iff, not_or]; exact ⟨by omega, by omega, by omega⟩)
               unfold ModeCond at hA1_mc; simp only [hm2, ↓reduceIte] at hA1_mc
-              obtain ⟨i, hi⟩ := hA1_mc.2 ⟨0, by omega⟩ ⟨1, by omega⟩ (by intro e; have := congrArg Fin.val e; dsimp at this; omega)
+              obtain ⟨i, hi⟩ := hA1_mc.2 ⟨0, by omega⟩ ⟨1, by omega⟩ (by intro e; have := congrArg Fin.val e; (try dsimp at this); omega)
               by_cases hi3 : i.val < 3
               · have : i = ⟨0, by omega⟩ ∨ i = ⟨1, by omega⟩ ∨ i = ⟨2, by omega⟩ := by simp only [Fin.ext_iff]; omega
                 rcases this with rfl | rfl | rfl
@@ -1841,7 +1841,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
                 have hne1 : A2 ⟨3, h3n⟩ ⟨2, by omega⟩ ≠ 1 := fun hm => by
                   rw [← hr_eq3] at hm
                   rcases (hrow_spec ⟨2, by omega⟩).mp hm with e | e | e
-                  · rw [hc1] at e; have := congrArg Fin.val e; dsimp at this; omega
+                  · rw [hc1] at e; have := congrArg Fin.val e; (try dsimp at this); omega
                   · exact h (Or.inl (congrArg Fin.val e).symm)
                   · exact h (Or.inr (congrArg Fin.val e).symm)
                 have := hA2_cubic.1 ⟨3, h3n⟩ ⟨2, by omega⟩; omega
@@ -1857,7 +1857,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
                 have hne1 : A2 ⟨3, h3n⟩ ⟨3, h3n⟩ ≠ 1 := fun hm => by
                   rw [h33_eq] at hm
                   rcases (hrow_spec ⟨3, h3n⟩).mp hm with e | e | e
-                  · rw [hc1] at e; have := congrArg Fin.val e; dsimp at this; omega
+                  · rw [hc1] at e; have := congrArg Fin.val e; (try dsimp at this); omega
                   · exact h (Or.inl (congrArg Fin.val e).symm)
                   · exact h (Or.inr (congrArg Fin.val e).symm)
                 have := hA2_cubic.1 ⟨3, h3n⟩ ⟨3, h3n⟩; omega
@@ -1866,7 +1866,6 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
             omega
           · unfold C2Extra
             simp only [show ¬(mode = 2 ∧ r + 1 = 2) by omega, show ¬(mode = 2 ∧ r + 1 = 3) by omega, ↓reduceIte]
-            trivial
         · refine ⟨?_, ?_, ?_⟩
           · have : (mode == 2 && r == 2) = false := by
               simp only [Bool.and_eq_false_iff, beq_eq_false_iff_ne]; tauto
@@ -1877,7 +1876,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
           · unfold C2Extra
             have h1 : ¬(mode = 2 ∧ r + 1 = 2) := by omega
             have h2 : ¬(mode = 2 ∧ r + 1 = 3) := by omega
-            simp only [h1, h2, ↓reduceIte]; trivial
+            simp only [h1, h2, ↓reduceIte]
     -- Pair-bound check
     have hpb_ok : (match st.pb with
         | none => true
@@ -1907,12 +1906,12 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
             by_cases hlt : c'.val < cstar.val
             · exact hcmin2 c'.val hlt hc'deg
             · exact hc'min cstar (by omega) hcd
-        subst hc_eq
+        subst c'
         have h1_eq : ph.getD (τ j₁).val 0 = ph.getD j₁.val 0 := hc'inv (τ j₁) j₁ (hτ_hist j₁)
         have h2_eq : ph.getD (τ j₂).val 0 = ph.getD j₂.val 0 := hc'inv (τ j₂) j₂ (hτ_hist j₂)
         have hτj1_c : τ j₁ ≠ cstar := fun e => hj1c (τ.injective (e.trans hτ_c.symm))
         have hτj2_c : τ j₂ ≠ cstar := fun e => hj2c (τ.injective (e.trans hτ_c.symm))
-        have hτ12 : τ j₁ ≠ τ j₂ := fun e => (by have := congrArg Fin.val (τ.injective e); dsimp at this; omega)
+        have hτ12 : τ j₁ ≠ τ j₂ := fun e => (by have := congrArg Fin.val (τ.injective e); (try dsimp at this); omega)
         have hord := hc'ord (τ j₁) (τ j₂) hτj1_c hτj2_c hτ12
           ((hrow_spec j₁).mpr (Or.inr (Or.inl rfl))) ((hrow_spec j₂).mpr (Or.inr (Or.inr rfl)))
         rw [h1_eq, h2_eq] at hord
@@ -1931,10 +1930,10 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
           fun j => by rw [hA2_lt i hir j]; exact htr.2.2.2.2.2.2 j⟩
         have hov_eq := overlap3_eq_sum (A2 ⟨r, hr_lt⟩) (A2 i) (hA2_cubic.1 _) (hA2_cubic.1 _)
           cstar j₁ j₂ ⟨t.1, htr2.1⟩ ⟨t.2.1, htr2.2.1⟩ ⟨t.2.2, htr2.2.2.1⟩
-          hj1c.symm hj2c.symm (fun e => by have := congrArg Fin.val e; dsimp at this; omega)
+          hj1c.symm hj2c.symm (fun e => by have := congrArg Fin.val e; (try dsimp at this); omega)
           hrow_spec (fun j => by rw [htr2.2.2.2.2.2.2 j]; simp [Fin.ext_iff])
         unfold ModeCond at hA2_mc; simp only [hm2', ↓reduceIte] at hA2_mc
-        have hlt := hA2_mc.1 ⟨r, hr_lt⟩ i (fun e => by have := congrArg Fin.val e; dsimp at this; omega)
+        have hlt := hA2_mc.1 ⟨r, hr_lt⟩ i (fun e => by have := congrArg Fin.val e; (try dsimp at this); omega)
         exact decide_eq_true (by rw [hov_eq]; exact hlt)
       · have hm1' : mode = 1 := beq_iff_eq.mp hm1
         rw [List.all_eq_true]
@@ -1944,10 +1943,10 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
           fun j => by rw [hA2_lt i hir j]; exact htr.2.2.2.2.2.2 j⟩
         have hov_eq := overlap3_eq_sum (A2 ⟨r, hr_lt⟩) (A2 i) (hA2_cubic.1 _) (hA2_cubic.1 _)
           cstar j₁ j₂ ⟨t.1, htr2.1⟩ ⟨t.2.1, htr2.2.1⟩ ⟨t.2.2, htr2.2.2.1⟩
-          hj1c.symm hj2c.symm (fun e => by have := congrArg Fin.val e; dsimp at this; omega)
+          hj1c.symm hj2c.symm (fun e => by have := congrArg Fin.val e; (try dsimp at this); omega)
           hrow_spec (fun j => by rw [htr2.2.2.2.2.2.2 j]; simp [Fin.ext_iff])
         unfold ModeCond at hA2_mc; simp only [hm1', show (1 : ℕ) ≠ 2 by decide, ↓reduceIte] at hA2_mc
-        have hlt := hA2_mc.1 ⟨r, hr_lt⟩ i (fun e => by have := congrArg Fin.val e; dsimp at this; omega)
+        have hlt := hA2_mc.1 ⟨r, hr_lt⟩ i (fun e => by have := congrArg Fin.val e; (try dsimp at this); omega)
         exact decide_eq_true (by rw [hov_eq]; exact hlt)
       · rfl
     -- Build next state
@@ -2121,10 +2120,10 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
           ext i; simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]; omega
         rw [hflt, prod_insert (by simp), mul_comm]
         congr 1
+        · exact (sum_three_cols (A2 ⟨r, hr_lt⟩) (hA2_cubic.1 _) cstar j₁ j₂ hj1c.symm hj2c.symm
+            (fun e => by have := congrArg Fin.val e; (try dsimp at this); omega) hrow_spec (fun j => (2 ^ 16) ^ (2 ^ j.val))).symm
         · refine prod_congr rfl fun i hi => sum_congr rfl fun j _ => ?_
           rw [hA2_lt i (mem_filter.mp hi).2 j]
-        · exact (sum_three_cols (A2 ⟨r, hr_lt⟩) (hA2_cubic.1 _) cstar j₁ j₂ hj1c.symm hj2c.symm
-            (fun e => by have := congrArg Fin.val e; dsimp at this; omega) hrow_spec (fun j => (2 ^ 16) ^ (2 ^ j.val))).symm
       · dsimp only [PbCond, st', npb]
         cases hdeg1_c : isDeg1 with
         | false => simp
@@ -2150,7 +2149,7 @@ private lemma dfs_sound (n mode : ℕ) (hn3 : 3 ≤ n) (hn10 : n ≤ 10)
           · intro a b hac hbc hab hAa hAb
             have hτj1_c : τ j₁ ≠ cstar := fun e => hj1c (τ.injective (e.trans hτ_c.symm))
             have hτj2_c : τ j₂ ≠ cstar := fun e => hj2c (τ.injective (e.trans hτ_c.symm))
-            have hτ12 : τ j₁ ≠ τ j₂ := fun e => by have := congrArg Fin.val (τ.injective e); dsimp at this; omega
+            have hτ12 : τ j₁ ≠ τ j₂ := fun e => by have := congrArg Fin.val (τ.injective e); (try dsimp at this); omega
             have hτa_c : τ a ≠ cstar := fun e => hac (τ.injective (e.trans hτ_c.symm))
             have hτb_c : τ b ≠ cstar := fun e => hbc (τ.injective (e.trans hτ_c.symm))
             have hτab : τ a ≠ τ b := fun e => hab (τ.injective e)
@@ -2227,6 +2226,7 @@ private lemma matches_mkInit_step {n r : ℕ} (hr : r < n) {A : Fin n → Fin n 
     st'.p = ∏ i ∈ univ.filter (fun i : Fin n => i.val < r + 1), ∑ j : Fin n, A i j * (2 ^ 16) ^ (2 ^ j.val) := by
   dsimp only
   obtain ⟨ha, hb, hc, hab, hac, hbc, hsp⟩ := htr
+  change a < n at ha; change b < n at hb; change c < n at hc
   refine ⟨by rw [setBit3_length, hlenH], by rw [inc3_length, hlenD], ?_, ?_, ?_, ?_⟩
   · intro j
     rw [getD_setBit3 st.hist r a b c j.val (by omega) (by omega) (by omega) hab hac hbc, hHist j]
@@ -2356,11 +2356,11 @@ private lemma connected_case_reduction {n : ℕ} (hn3 : 3 ≤ n) (hn10 : n ≤ 1
     let M : Fin n → Fin n → ℕ := fun i j => B (ρ i) (τ j)
     have hM : IsCubic M := isCubic_relabel hB ρ τ
     have hMnc : NoCut M := noCut_relabel hBnc ρ τ
-    have hρ0 : ρ ⟨0, by omega⟩ = i₁ := hρ ⟨0, by decide⟩
-    have hρ1 : ρ ⟨1, by omega⟩ = i₂ := hρ ⟨1, by decide⟩
-    have hτ0 : τ ⟨0, by omega⟩ = c₀ := hτ ⟨0, by decide⟩
-    have hτ1 : τ ⟨1, by omega⟩ = c₁ := hτ ⟨1, by decide⟩
-    have hτ2 : τ ⟨2, by omega⟩ = c₂ := hτ ⟨2, by decide⟩
+    have hρ0 : ρ ⟨0, by omega⟩ = i₁ := by have := hρ ⟨0, by decide⟩; simpa [fR] using this
+    have hρ1 : ρ ⟨1, by omega⟩ = i₂ := by have := hρ ⟨1, by decide⟩; simpa [fR] using this
+    have hτ0 : τ ⟨0, by omega⟩ = c₀ := by have := hτ ⟨0, by decide⟩; simpa [fC] using this
+    have hτ1 : τ ⟨1, by omega⟩ = c₁ := by have := hτ ⟨1, by decide⟩; simpa [fC] using this
+    have hτ2 : τ ⟨2, by omega⟩ = c₂ := by have := hτ ⟨2, by decide⟩; simpa [fC] using this
     have hrowM : ∀ j : Fin n, B i₁ (τ j) = 1 ↔ j.val = 0 ∨ j.val = 1 ∨ j.val = 2 := by
       intro j
       have : B i₁ (τ j) = 1 ↔ τ j ∈ univ.filter (fun u : Fin n => B i₁ u = 1) := by simp
@@ -2493,7 +2493,7 @@ private lemma connected_case_reduction {n : ℕ} (hn3 : 3 ≤ n) (hn10 : n ≤ 1
         have hS : ({⟨0, by omega⟩, ⟨1, by omega⟩, r₀} : Finset (Fin n)) ⊆ univ := subset_univ _
         have hs := Finset.sum_sdiff hS (f := fun i => B0 i c)
         have h3 : ∑ i ∈ ({⟨0, by omega⟩, ⟨1, by omega⟩, r₀} : Finset (Fin n)), B0 i c = 3 := by
-          rw [sum_insert (by simp only [mem_insert, mem_singleton, Fin.ext_iff, not_or]; exact ⟨by omega, by omega⟩), sum_pair (by intro e; have := congrArg Fin.val e; dsimp at this; omega), h0, h1, hr]
+          rw [sum_insert (by simp only [mem_insert, mem_singleton, Fin.ext_iff, not_or]; exact ⟨by omega, by omega⟩), sum_pair (by intro e; have := congrArg Fin.val e; (try dsimp at this); omega), h0, h1, hr]
         rw [h3, hB0.2.2 c] at hs
         have hz : ∑ i ∈ univ \ ({⟨0, by omega⟩, ⟨1, by omega⟩, r₀} : Finset (Fin n)), B0 i c = 0 := by omega
         intro i hi0 hi1 hir
@@ -2552,8 +2552,8 @@ private lemma connected_case_reduction {n : ℕ} (hn3 : 3 ≤ n) (hn10 : n ≤ 1
       · let swR : Equiv.Perm (Fin n) := Equiv.swap ⟨0, by omega⟩ ⟨1, by omega⟩
         let swC : Equiv.Perm (Fin n) := Equiv.swap ⟨2, by omega⟩ ⟨3, by omega⟩
         let B2 : Fin n → Fin n → ℕ := fun i j => B1 (swR i) (swC j)
-        have hswR_s0 : swR s₀ = s₀ := Equiv.swap_apply_of_ne_of_ne (fun e => by have := congrArg Fin.val e; dsimp at this; omega) (fun e => by have := congrArg Fin.val e; dsimp at this; omega)
-        have hswR_s1 : swR s₁ = s₁ := Equiv.swap_apply_of_ne_of_ne (fun e => by have := congrArg Fin.val e; dsimp at this; omega) (fun e => by have := congrArg Fin.val e; dsimp at this; omega)
+        have hswR_s0 : swR s₀ = s₀ := Equiv.swap_apply_of_ne_of_ne (fun e => by have := congrArg Fin.val e; (try dsimp at this); omega) (fun e => by have := congrArg Fin.val e; (try dsimp at this); omega)
+        have hswR_s1 : swR s₁ = s₁ := Equiv.swap_apply_of_ne_of_ne (fun e => by have := congrArg Fin.val e; (try dsimp at this); omega) (fun e => by have := congrArg Fin.val e; (try dsimp at this); omega)
         have hswC_0 : swC ⟨0, by omega⟩ = ⟨0, by omega⟩ := Equiv.swap_apply_of_ne_of_ne (by simp [Fin.ext_iff]) (by simp [Fin.ext_iff])
         have hswC_1 : swC ⟨1, by omega⟩ = ⟨1, by omega⟩ := Equiv.swap_apply_of_ne_of_ne (by simp [Fin.ext_iff]) (by simp [Fin.ext_iff])
         refine ⟨B2, isCubic_relabel hB1 swR swC, noCut_relabel hB1nc swR swC, modeCond_relabel hB1mc swR swC,
@@ -2580,16 +2580,16 @@ private lemma connected_case_reduction {n : ℕ} (hn3 : 3 ≤ n) (hn10 : n ≤ 1
     let fR2 : Fin 4 → Fin n := ![⟨0, by omega⟩, ⟨1, by omega⟩, s₀, s₁]
     have hfR2 : Function.Injective fR2 := by
       intro a b hab; fin_cases a <;> fin_cases b <;> simp [fR2] at hab ⊢ <;>
-        first | (have := congrArg Fin.val hab; dsimp at this; omega) | exact absurd hab hs01 | exact absurd hab.symm hs01
+        first | (have := congrArg Fin.val hab; (try dsimp at this); omega) | exact absurd hab hs01 | exact absurd hab.symm hs01
     obtain ⟨ρ₂, hρ₂⟩ := exists_perm_of_inj 4 hn4 fR2 hfR2
     let M : Fin n → Fin n → ℕ := fun i j => B2 (ρ₂ i) j
     have hM : IsCubic M := isCubic_relabel hB2 ρ₂ (Equiv.refl _)
     have hMnc : NoCut M := noCut_relabel hB2nc ρ₂ (Equiv.refl _)
     have hMmc : ModeCond n 2 M := modeCond_relabel hB2mc ρ₂ (Equiv.refl _)
-    have hρ2_0 : ρ₂ ⟨0, by omega⟩ = ⟨0, by omega⟩ := hρ₂ ⟨0, by decide⟩
-    have hρ2_1 : ρ₂ ⟨1, by omega⟩ = ⟨1, by omega⟩ := hρ₂ ⟨1, by decide⟩
-    have hρ2_2 : ρ₂ ⟨2, by omega⟩ = s₀ := hρ₂ ⟨2, by decide⟩
-    have hρ2_3 : ρ₂ ⟨3, by omega⟩ = s₁ := hρ₂ ⟨3, by decide⟩
+    have hρ2_0 : ρ₂ ⟨0, by omega⟩ = ⟨0, by omega⟩ := by have := hρ₂ ⟨0, by decide⟩; exact this
+    have hρ2_1 : ρ₂ ⟨1, by omega⟩ = ⟨1, by omega⟩ := by have := hρ₂ ⟨1, by decide⟩; exact this
+    have hρ2_2 : ρ₂ ⟨2, by omega⟩ = s₀ := by have := hρ₂ ⟨2, by decide⟩; exact this
+    have hρ2_3 : ρ₂ ⟨3, by omega⟩ = s₁ := by have := hρ₂ ⟨3, by decide⟩; exact this
     have hM_R0 : IsRowTriple M ⟨0, by omega⟩ (0, 1, 2) :=
       ⟨by omega, by omega, by omega, by omega, by omega, by omega, fun j => by dsimp [M]; rw [hρ2_0]; exact hB2_R0.2.2.2.2.2.2 j⟩
     have hM_R1 : IsRowTriple M ⟨1, by omega⟩ (0, 1, 3) :=
@@ -2600,8 +2600,8 @@ private lemma connected_case_reduction {n : ℕ} (hn3 : 3 ≤ n) (hn10 : n ≤ 1
     have hrem : n - (n - 2) = 2 := by omega
     exact dfs_sound n 2 hn3 hn10 (Or.inr (Or.inl rfl)) (n - 2) (le_refl _) (initC2 n) (hc2 hn4) M hM hMnc hMmc
       (by rw [hrem]; exact matches_initC2 hn4 hM hM_R0 hM_R1
-        (by dsimp [M]; rw [hρ2_2]; exact hB2_s0) (by dsimp [M]; rw [hρ2_3]; exact hB2_s1)
-        (by dsimp [M]; rw [hρ2_2]; exact hB2_no3) (by dsimp [M]; rw [hρ2_2, hρ2_3]; exact hB2_ov))
+              (by dsimp [M]; rw [hρ2_2]; exact hB2_s0) (by dsimp [M]; rw [hρ2_3]; exact hB2_s1)
+              (by dsimp [M]; rw [hρ2_2]; exact hB2_no3) (by dsimp [M]; rw [hρ2_2, hρ2_3]; exact hB2_ov))
   · -- Case C1: every two distinct rows share ≤ 1 column!
     push Not at hov2
     have hlt2 : ∀ i₁ i₂ : Fin n, i₁ ≠ i₂ → ∑ j : Fin n, A i₁ j * A i₂ j < 2 := hov2
