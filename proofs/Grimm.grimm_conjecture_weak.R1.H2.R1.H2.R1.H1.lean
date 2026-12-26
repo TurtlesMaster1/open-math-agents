@@ -157,3 +157,5 @@ theorem OMA.solution : OMA.R_Grimm_grimm_conjecture_weak_R1_H2_R1_H2_R1.H1 := by
     exact le_trans hineq (Nat.pow_le_pow_left hlog 5)
 
 -- retrigger CI after checker setup fault
+
+-- retrigger CI after GitHub infra fault
