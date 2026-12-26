@@ -1741,7 +1741,7 @@ private lemma ham_of_two_mul_deg_add_three [DecidableRel G.Adj]
       refine Finset.card_eq_zero.mpr (Finset.eq_empty_iff_forall_notMem.mpr fun z hz => ?_)
       have ⟨hzN, hzR⟩ := Finset.mem_inter.mp hz
       rw [hReq, Finset.mem_singleton] at hzR; subst hzR
-      exact G.loopless.irrefl w ((G.mem_neighborFinset _ _).mp hzN)
+      exact G.loopless.irrefl _ ((G.mem_neighborFinset _ _).mp hzN)
     have hS_card : (idxN w).card = d := by have := hidxN_deg w hwR; omega
     let I_shift : Finset V := (idxN w).attach.image fun x =>
       l[x.1 + 1]'(by have := hidxN_sub w hwR x.1 x.2; omega)
